@@ -36,6 +36,13 @@ forge script script/DeployQUSD.s.sol        # in-memory simulation; needs the QU
 - Before mainnet, four decisions are open and listed in `ROADMAP.md`: upgradeable or immutable token, who holds each role on BSC, the mint-allowance policy, and the main issuance chain.
 - The escrow is open to any wallet (no KYC allow-list), which is also an open decision. Ask before assuming either.
 
+## READMEs
+
+- The root `README.md` is about `evm/`. It hard-codes the test counts (43 unit tests: 21 token, 20 escrow, 2 deploy script, plus 3 fork tests) in a badge, Quick start and Repository layout, and mirrors the contract surface in its Interface, Events and Errors tables, the roadmap status table and the open decisions. Update it when a test, a public function, an event, an error or a roadmap phase changes.
+- It states that nothing is deployed on BSC and carries a warning that any QUSD on BSC is not QvaPay's. Replace both with the address the day the token is deployed, not before.
+- Its `Try it on a local chain` block was run end to end against anvil; re-run it if the deploy script or the role functions change.
+- `stacks-old/README.md` is the Stacks README (mainnet status, roles, verification commands); its paths are relative to `stacks-old/`.
+
 ## CI
 
 `.github/workflows/test.yml` has two jobs: `clarinet` (`npm ci && npm test` inside `stacks-old/`, Node 22) and `foundry` (`forge soldeer install`, `forge fmt --check`, `forge test` inside `evm/`).
