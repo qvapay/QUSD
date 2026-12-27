@@ -11,7 +11,7 @@
 [![Solidity 0.8.28](https://img.shields.io/badge/Solidity-0.8.28-363636?logo=solidity&logoColor=white)](evm/foundry.toml)
 [![ERC-20](https://img.shields.io/badge/ERC--20-EIP--2612%20permit-627eea)](https://eips.ethereum.org/EIPS/eip-2612)
 [![GENIUS Act](https://img.shields.io/badge/GENIUS%20Act-%C2%A7%204(a)(6)%20controls-2ea043)](evm/docs/genius-compliance.md)
-[![43 tests](https://img.shields.io/badge/forge-43%20tests%20passing-2ea043)](evm/test)
+[![49 tests](https://img.shields.io/badge/forge-49%20tests%20passing-2ea043)](evm/test)
 [![Stacks](https://img.shields.io/badge/Stacks-qusd--v2%20live-5546ff?logo=stacks&logoColor=white)](stacks-old/README.md)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue.svg)](#license)
 
@@ -28,7 +28,7 @@
 > QUSD is not legal tender, not a deposit, not FDIC-insured and not issued or backed by the U.S. government. Holding QUSD earns no interest or yield.
 
 > [!IMPORTANT]
-> **There is no QUSD contract on BNB Smart Chain yet.** The code in [`evm/`](evm) is in development: not deployed, not audited. Until an address is published in this README and on qvapay.com, any token on BSC that uses the QUSD name is not issued by QvaPay. The contracts that are live today are on Stacks: see [QUSD on Stacks](#qusd-on-stacks).
+> **There is no QUSD contract on BNB Smart Chain yet.** The code in [`evm/`](evm) is in development: rehearsed on BSC testnet with throwaway keys ([record](evm/docs/deployments.md)), not on mainnet, not audited. Until an address is published in this README and on qvapay.com, any token on BSC that uses the QUSD name is not issued by QvaPay. The contracts that are live today are on Stacks: see [QUSD on Stacks](#qusd-on-stacks).
 
 ## Contents
 
@@ -57,7 +57,7 @@
 | Issuer | QvaPay, Inc. — FinCEN-registered MSB, BSA ID 31000329382692 |
 | Peg · redemption | 1 QUSD = 1 USD, at par, through any enabled withdrawal rail |
 | Target network | BNB Smart Chain, chain id 56 |
-| Standards | ERC-20 · EIP-2612 `permit` · ERC-2771 meta-transactions (escrow only) |
+| Standards | ERC-20 · EIP-2612 `permit` · UUPS proxy (ERC-1967, ERC-1822) · ERC-2771 meta-transactions (escrow only) |
 | Toolchain | Foundry · Solidity 0.8.28 · OpenZeppelin Contracts 5.4 |
 | BSC address | none yet |
 | Stacks | [`SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2`](https://explorer.hiro.so/txid/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2?chain=mainnet) and [`.QUSD`](https://explorer.hiro.so/token/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD) (v1), both live |
@@ -106,7 +106,7 @@ flowchart LR
     CCO(["Compliance officer"]) -- "block · seize · burnByOrder · pause" --> C
     CCO -- "seizeTrade" --> E
     C -- "seize" --> B
-    OWN(["Owner · cold key"]) -- "roles · mint allowance" --> C
+    OWN(["Owner · cold key"]) -- "roles · mint allowance · upgrade" --> C
     C -. "totalSupply" .-> R
 ```
 
@@ -118,7 +118,7 @@ Full plan with exit criteria, in Spanish: [`evm/ROADMAP.md`](evm/ROADMAP.md). St
 
 | Phase | Delivers | Status |
 |---|---|---|
-| 1 | GENIUS-compatible QUSD token on mainnet | code and tests done · 4 decisions, testnet rehearsal and audit pending |
+| 1 | GENIUS-compatible QUSD token on mainnet | code, tests and testnet rehearsal done · 4 decisions, legal review and audit pending |
 | 2 | Ramp between the QvaPay balance and a BSC wallet | not started (platform side) |
 | 3 | Sponsored gas | contract side done · relayer pending |
 | 4 | Swap and liquidity on PancakeSwap v3 | proven on a mainnet fork · pool script and liquidity policy pending |
@@ -127,8 +127,9 @@ Full plan with exit criteria, in Spanish: [`evm/ROADMAP.md`](evm/ROADMAP.md). St
 
 Decisions that block a mainnet deployment:
 
-- [ ] **Upgradeable or immutable token.** The FinCEN rule on blocking, freezing and rejecting is still a proposal; an immutable token cannot gain a capability later.
-- [ ] **Who holds each role on BSC**, and whether the owner is a multisig.
+- [x] **Upgradeable or immutable token**: upgradeable, decided on 27 December 2026. The FinCEN rule on blocking, freezing and rejecting is still a proposal, and an immutable token cannot gain a capability later.
+- [ ] **Who can upgrade, and how fast**: whether the owner is a multisig, and whether upgrades wait behind a timelock.
+- [ ] **Who holds each role on BSC.**
 - [ ] **Mint allowance policy**: how much, and how often the cold owner tops it up.
 - [ ] **Main issuance chain**: BSC or Stacks. It defines how the reserve report adds up supply.
 - [ ] **P2P access**: open to any wallet, or verified wallets only.
@@ -136,11 +137,11 @@ Decisions that block a mainnet deployment:
 
 ## The token: `QUSD.sol`
 
-[`evm/src/QUSD.sol`](evm/src/QUSD.sol) is the ERC-20 counterpart of `qusd-v2` on Stacks: the same four roles and the same rules, plus what a token that trades on an AMM needs.
+[`evm/src/QUSD.sol`](evm/src/QUSD.sol) is the ERC-20 counterpart of `qusd-v2` on Stacks: the same four roles and the same rules, plus what a token that trades on an AMM needs. It is the logic behind a UUPS proxy: the proxy's address is the token and never changes, and only the owner can point it at new logic.
 
 | Role | Key | Can do |
 |---|---|---|
-| `owner` | cold | rotate every role, set the mint allowance. Two-step transfer; cannot be renounced |
+| `owner` | cold | rotate every role, set the mint allowance, upgrade the logic. Two-step transfer; cannot be renounced |
 | `minter` | operational (treasury bridge) | mint up to the allowance; burn **only its own** balance |
 | `complianceOfficer` | compliance | block, unblock, seize, burn under an order, pause. The owner can act too |
 | `blockedPropertyAccount` | custody | receives seized tokens (31 CFR § 501.603). Holds no permission and can never be blocked |
@@ -155,6 +156,7 @@ Decisions that block a mainnet deployment:
 | Gasless approval | — | EIP-2612 `permit` |
 | Name, symbol or URI setters | yes | none: `permit` signatures are bound to the name |
 | Ledger reference on mint and burn | 34-byte memo | `bytes32` memo |
+| Can gain a capability later | no: a new contract and a migration | yes: UUPS upgrade, owner only, same address |
 
 ### Interface
 
@@ -169,6 +171,8 @@ Decisions that block a mainnet deployment:
 | `pause()` · `unpause()` | compliance | stops transfers and minting; seizures and burns keep working |
 | `setMinter` · `setComplianceOfficer` · `setBlockedPropertyAccount` · `setMintAllowance` | owner | `setMintAllowance` sets the remaining amount, it does not add |
 | `transferOwnership(newOwner)` → `acceptOwnership()` | owner, then new owner | two-step; `renounceOwnership` always reverts |
+| `upgradeToAndCall(newLogic, data)` | owner | points the proxy at new logic, which must itself be UUPS. Balances, roles, the blocklist and `permit` signatures survive; works while paused |
+| `initialize(owner)` | deployer | once, in the transaction that creates the proxy. The logic contract cannot be initialized |
 
 Views: `minter` · `complianceOfficer` · `blockedPropertyAccount` · `paused` · `mintAllowance` · `isBlocked(account)` · `blockedSince(account)` · `owner` · `pendingOwner`, plus the ERC-20 and EIP-2612 getters.
 
@@ -186,6 +190,7 @@ Every state change emits an event, so the ledger, the OFAC blocked-property repo
 | `Paused` · `Unpaused` | `by` |
 | `MinterSet` · `ComplianceOfficerSet` · `BlockedPropertyAccountSet` | `account`, `by` |
 | `MintAllowanceSet` | `allowance`, `by` |
+| `Upgraded` (ERC-1967) | `implementation` |
 
 ### Errors
 
@@ -200,7 +205,7 @@ Every state change emits an event, so the ledger, the OFAC blocked-property repo
 | `InvalidParameters()` | | zero amount, zero address, blocking the blocked-property account, sending to the token |
 | `RenounceDisabled()` | | `renounceOwnership` |
 
-OpenZeppelin's own errors (`ERC20InsufficientBalance`, `OwnableUnauthorizedAccount`, `ERC2612ExpiredSignature`…) propagate unchanged.
+OpenZeppelin's own errors (`ERC20InsufficientBalance`, `OwnableUnauthorizedAccount`, `ERC2612ExpiredSignature`, `InvalidInitialization`, `ERC1967InvalidImplementation`…) propagate unchanged.
 
 ## P2P escrow: `QusdP2PEscrow.sol`
 
@@ -263,6 +268,7 @@ The same test blocks a user and shows the swap reverting, then pauses the token 
 | Minter key stolen | It can mint at most the remaining `mintAllowance`, which only the cold owner raises, and cannot touch anyone else's balance or the blocklist. The owner rotates it with `setMinter` |
 | Compliance key stolen | It can block an account and then seize or burn its balance. The owner rotates the key and the minter can re-issue, but only after the fact |
 | Owner key lost | Ownership is two-step and cannot be renounced; the owner key is meant to stay cold. The deploy script refuses shared roles on mainnet |
+| Owner key stolen | It can rotate every role and replace the token's logic, which is full control. That is why it is a cold key, and why a multisig and a timelock are an open decision |
 | Sanctioned address holds QUSD | `blockAccount` freezes it in full: no sending, receiving, approving or burning. `seize` moves the balance to the blocked-property account without changing supply |
 | Sanctioned address trades on the DEX or the escrow | The rules run on every transfer, so the swap reverts; the escrow refuses to pay out and `seizeTrade` takes that one trade |
 | Order to destroy tokens | `burnByOrder` on a blocked account, with the order reference in the event |
@@ -272,7 +278,7 @@ The same test blocks a user and shows the swap reverting, then pauses the token 
 Known limits, stated plainly:
 
 - **QUSD inside someone else's contract.** The token can only freeze or seize a contract as a whole. The escrow solves it with `seizeTrade`; an AMM pool has no equivalent, so blocking a liquidity provider stops withdrawals to that wallet but not a transfer of the position to another address.
-- **Immutable as written.** There is no upgrade path. A new legal requirement means a new contract and a migration of every holder and pool. This is one of the open decisions.
+- **Upgrade key.** The owner can replace the whole logic at once, with no timelock and no second signature today, so holders trust that key. It belongs in a multisig: this is one of the open decisions.
 - **Not audited.** No external review has been done on either contract.
 - **Not legal advice.** The [GENIUS Act mapping](evm/docs/genius-compliance.md) is an engineering document. It has not been reviewed by counsel or by the compliance officer. The Act takes effect on 18 January 2027.
 
@@ -283,7 +289,7 @@ Requires [Foundry](https://getfoundry.sh).
 ```bash
 git clone https://github.com/qvapay/QUSD.git && cd QUSD/evm
 forge soldeer install   # dependencies
-forge test              # 43 tests: 21 token · 20 escrow · 2 deploy script
+forge test              # 49 tests: 26 token · 20 escrow · 3 deploy script
 forge fmt --check       # what CI runs
 
 # PancakeSwap v3 on a fork of BSC mainnet: 3 more tests, skipped without an RPC
@@ -302,7 +308,7 @@ read DEPLOYER OWNER MINTER OFFICER VAULT <<< "$(cast rpc eth_accounts | jq -r '.
 
 QUSD_OWNER=$OWNER QUSD_MINTER=$MINTER QUSD_COMPLIANCE_OFFICER=$OFFICER QUSD_BLOCKED_PROPERTY=$VAULT \
   forge script script/DeployQUSD.s.sol --rpc-url $ETH_RPC_URL --unlocked --sender $DEPLOYER --broadcast
-QUSD=$(jq -r '.transactions[0].contractAddress' broadcast/DeployQUSD.s.sol/31337/run-latest.json)
+QUSD=$(jq -r '.transactions[1].contractAddress' broadcast/DeployQUSD.s.sol/31337/run-latest.json)   # [0] is the logic, [1] the proxy: the token
 
 send() { cast send --unlocked "$@" > /dev/null; }
 send --from $OWNER   $QUSD "acceptOwnership()"
@@ -320,6 +326,7 @@ cast call $QUSD "totalSupply()(uint256)"                                   # 150
 For wallets, explorers, exchanges and anyone building on top. There is no mainnet address yet; this is what will hold once there is.
 
 - **8 decimals.** 1 QUSD = `100000000` base units. Do not assume 18.
+- **The address is a proxy.** It never changes; the logic behind it can, and only the owner changes it. Explorers show the functions under "Read as Proxy" and "Write as Proxy". Watch the ERC-1967 `Upgraded` event to know when the logic changed.
 - **A transfer can revert for compliance reasons.** `TokenPaused()` and `AccountBlocked(address)` are custom errors; check `paused()` and `isBlocked(account)` before crediting a deposit address.
 - **A blocked account loses its allowances too.** A router or vault that holds an approval from a blocked user cannot spend it.
 - **Balances can move without the holder signing.** `seize` and `burnByOrder` emit the standard `Transfer`, so balances stay right for any indexer; `Seized` and `BurnedByOrder` carry the order reference.
@@ -337,7 +344,7 @@ cast call $QUSD "mintAllowance()(uint256)"
 
 ## Deployment
 
-Nothing is deployed on BSC testnet or mainnet. [`evm/script/DeployQUSD.s.sol`](evm/script/DeployQUSD.s.sol) has only been simulated and run on a local chain.
+Nothing is deployed on BSC mainnet. On 27 December 2026 [`evm/script/DeployQUSD.s.sol`](evm/script/DeployQUSD.s.sol) and every control, an upgrade included, were rehearsed on BSC testnet with throwaway keys: addresses and steps are in [`evm/docs/deployments.md`](evm/docs/deployments.md), and [`evm/script/rehearse-testnet.sh`](evm/script/rehearse-testnet.sh) repeats the run. That testnet token is a test fixture, not QUSD.
 
 ```bash
 cd evm
@@ -346,10 +353,10 @@ QUSD_OWNER=0x… QUSD_MINTER=0x… QUSD_COMPLIANCE_OFFICER=0x… QUSD_BLOCKED_PR
 # add: --rpc-url <rpc> --account <keystore> --broadcast                  # to deploy
 ```
 
-- The script deploys the token, hands each role to its key and **proposes** the cold owner, who must then call `acceptOwnership()` from its own wallet.
+- The script deploys the logic contract and its proxy (the proxy is the token), hands each role to its key and **proposes** the cold owner, who must then call `acceptOwnership()` from its own wallet. Until then the deployer is still the owner and can upgrade.
 - `QUSD_MINT_ALLOWANCE` is optional and defaults to 0: nothing can be minted until the owner sets it.
 - On chain id 56 it refuses a minter that is also the owner, the compliance officer or the blocked-property account, a compliance officer that is also the owner, and a deployer that is also the owner.
-- Before mainnet: the open decisions above, a full rehearsal on BSC testnet, source verification on BscScan, an external audit and written sign-off from the compliance officer.
+- Before mainnet: the open decisions above, source verification on BscScan, an external audit and written sign-off from the compliance officer.
 
 ## QUSD on Stacks
 
@@ -366,11 +373,13 @@ The migration from v1 to v2 is unfinished: roles are not assigned and v1 is not 
 
 ```
 evm/                       QUSD for BNB Smart Chain — active
-  src/QUSD.sol             ERC-20 with the GENIUS Act controls
+  src/QUSD.sol             ERC-20 with the GENIUS Act controls, behind a UUPS proxy
   src/QusdP2PEscrow.sol    fiat P2P escrow with sponsored gas
-  script/DeployQUSD.s.sol  deploy, assign roles, propose the cold owner
-  test/                    43 forge tests, plus 3 on a BSC mainnet fork
+  script/DeployQUSD.s.sol  deploy logic and proxy, assign roles, propose the cold owner
+  script/rehearse-testnet.sh  the whole life cycle on BSC testnet, with throwaway keys
+  test/                    49 forge tests, plus 3 on a BSC mainnet fork
   docs/genius-compliance.md  GENIUS Act obligations ↔ contract mechanisms ↔ tests
+  docs/deployments.md      what is deployed where: testnet rehearsal, nothing on mainnet
   ROADMAP.md               phases, exit criteria and open decisions (Spanish)
 stacks-old/                QUSD on Stacks — live on mainnet, no new development
   contracts/               QUSD.clar (v1) · qusd-v2.clar · qusd-notifier.clar
@@ -402,6 +411,7 @@ Colour: `#6759EF` background, white symbol. QUSD is a QvaPay, Inc. trademark; us
 |---|---|
 | [Roadmap](evm/ROADMAP.md) | the six phases, their exit criteria and the open decisions (Spanish) |
 | [GENIUS Act mapping](evm/docs/genius-compliance.md) | each obligation of Pub. L. 119-27, its mechanism in `QUSD.sol` and its test |
+| [Deployments](evm/docs/deployments.md) | the BSC testnet rehearsal: addresses, steps and final state. Nothing on mainnet |
 | [QUSD on Stacks](stacks-old/README.md) | the SIP-010 contracts, their interface and the deploy runbook |
 | [Monthly reserve disclosure](https://www.qvapay.com/transparency/qusd) | outstanding QUSD, reserve composition, redemption policy |
 | [Compliance program](https://www.qvapay.com/transparency) | BSA/AML, OFAC screening, Travel Rule, SAR |
