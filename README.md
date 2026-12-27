@@ -23,14 +23,16 @@ Requires [Foundry](https://getfoundry.sh).
 ```bash
 cd evm
 forge soldeer install   # dependencies
-forge test              # 37 tests
+forge test              # 43 tests
 BSC_RPC_URL=https://bsc-dataseed.bnbchain.org forge test --match-path "test/fork/*" -vv   # PancakeSwap v3 on a BSC mainnet fork
 ```
 
 | Contract | Role |
 |---|---|
-| [`QUSD.sol`](evm/src/QUSD.sol) | ERC-20, 8 decimals. Four roles (owner, minter, compliance officer, blocked-property account), blocklist, seize, burn under a lawful order, pause, EIP-2612 `permit` |
+| [`QUSD.sol`](evm/src/QUSD.sol) | ERC-20, 8 decimals. Four roles (owner, minter, compliance officer, blocked-property account), blocklist, seize, burn under a lawful order, pause, owner-set mint allowance, EIP-2612 `permit`. GENIUS Act mapping: [`evm/docs/genius-compliance.md`](evm/docs/genius-compliance.md) |
 | [`QusdP2PEscrow.sol`](evm/src/QusdP2PEscrow.sol) | Holds the seller's QUSD while the buyer pays in fiat off-chain. Disputes go to an arbiter that can only pay one of the two parties. Every call can be sponsored through an ERC-2771 forwarder, so users never need BNB |
+
+Plan and status: [`evm/ROADMAP.md`](evm/ROADMAP.md) (Spanish).
 
 ## License
 
