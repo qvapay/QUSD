@@ -4,7 +4,7 @@ Orden de trabajo para llevar el ecosistema de QvaPay a BSC: token, rampa, patroc
 
 | Fase | Qué entrega | Estado |
 |---|---|---|
-| 1 | Token QUSD compatible con GENIUS, en mainnet | código y tests listos; faltan 4 decisiones, ensayo, auditoría |
+| 1 | Token QUSD compatible con GENIUS, en mainnet | código, tests y ensayo en testnet listos; faltan 4 decisiones, revisión legal y auditoría |
 | 2 | Rampa entre el saldo QvaPay y la wallet en BSC | sin empezar (qpweb / TronDealer) |
 | 3 | Gas patrocinado | contrato listo en el escrow; falta el relayer |
 | 4 | Swap y LP en PancakeSwap v3 | probado en fork; falta script y política de liquidez |
@@ -13,7 +13,7 @@ Orden de trabajo para llevar el ecosistema de QvaPay a BSC: token, rampa, patroc
 
 ## Fase 1 · Token compatible con GENIUS
 
-El token es la base de todo lo demás y, si se despliega inmutable, no se puede corregir después.
+El token es la base de todo lo demás. Es actualizable: la dirección no cambia, pero la llave del owner puede cambiar toda la lógica, así que esa llave es lo que más hay que proteger.
 
 Hecho:
 
@@ -21,11 +21,14 @@ Hecho:
 - [x] Congelamiento completo: una cuenta bloqueada tampoco aprueba, ni recibe aprobaciones, ni quema.
 - [x] Tope de emisión (`mintAllowance`) que solo sube el owner.
 - [x] Mapa de cumplimiento con un test por obligación: [docs/genius-compliance.md](docs/genius-compliance.md).
-- [x] Script de despliegue (`script/DeployQUSD.s.sol`), simulado; rechaza roles compartidos en mainnet.
+- [x] Token actualizable (proxy UUPS): solo el owner actualiza, el estado sobrevive y el layout de storage está fijado por un test.
+- [x] Script de despliegue (`script/DeployQUSD.s.sol`): lógica + proxy; rechaza roles compartidos en mainnet.
+- [x] Ensayo completo en testnet de BSC (27 dic 2026): despliegue, roles, aceptar ownership, emitir con tope, bloquear, incautar, quemar por orden, pausar y actualizar la lógica. Direcciones y pasos en [docs/deployments.md](docs/deployments.md); se repite con `script/rehearse-testnet.sh`.
 
 Decisiones tuyas (bloquean el despliegue):
 
-- [ ] **Actualizable o inmutable.** La regla de FinCEN sobre bloquear/congelar/rechazar sigue en propuesta.
+- [x] **Actualizable o inmutable**: actualizable (27 dic 2026), porque la regla de FinCEN sobre bloquear/congelar/rechazar sigue en propuesta.
+- [ ] **Quién actualiza**: ¿owner multisig?, ¿timelock antes de cada actualización?
 - [ ] **Llaves en BSC**: owner (¿multisig?), minter, oficial de cumplimiento, cuenta de propiedad bloqueada.
 - [ ] **Política del tope de emisión**: monto y cada cuánto se recarga.
 - [ ] **Red de emisión principal**: BSC o Stacks. Define cómo suma el reporte de reservas.
@@ -33,8 +36,7 @@ Decisiones tuyas (bloquean el despliegue):
 Pendiente:
 
 - [ ] Revisión del oficial de cumplimiento y de abogado sobre el mapa de cumplimiento.
-- [ ] Ensayo completo en testnet de BSC: despliegue, roles, aceptar ownership, emitir, bloquear, incautar, pausar.
-- [ ] Verificar el código en BscScan.
+- [ ] Verificar el código en BscScan (testnet y mainnet).
 - [ ] Auditoría externa del token.
 - [ ] Despliegue en mainnet y `acceptOwnership` desde la llave fría.
 - [ ] Reporte de reservas en qpweb: sumar el supply de BSC al de Stacks.
