@@ -39,6 +39,7 @@ contract QusdP2PEscrowTest is Test {
         vm.startPrank(owner);
         token.setComplianceOfficer(cco);
         token.setBlockedPropertyAccount(vault);
+        token.setMintAllowance(1_000 * ONE);
         token.mint(seller, 1_000 * ONE); // owner is still the minter
         vm.stopPrank();
 

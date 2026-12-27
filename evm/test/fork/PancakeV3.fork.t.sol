@@ -77,6 +77,7 @@ contract PancakeV3ForkTest is Test {
         qusd = new QUSD(treasury);
         vm.startPrank(treasury);
         qusd.setComplianceOfficer(cco);
+        qusd.setMintAllowance(51_000 * QUSD_UNIT);
         qusd.mint(treasury, 50_000 * QUSD_UNIT);
         qusd.mint(user, 1_000 * QUSD_UNIT);
         vm.stopPrank();

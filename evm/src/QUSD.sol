@@ -11,10 +11,13 @@ import {Ownable, Ownable2Step} from "@openzeppelin-contracts/access/Ownable2Step
 /// It mirrors `qusd-v2` on Stacks: same four roles, same rules, 8 decimals.
 ///
 ///   owner                    cold key. Rotates every role; two-step transfer, never renounced.
-///   minter                   operational key (treasury bridge). Mints on credited deposits and
-///                            burns only from its OWN balance.
+///   minter                   operational key (treasury bridge). Mints on credited deposits, up
+///                            to the allowance the owner set, and burns only from its OWN balance.
 ///   complianceOfficer        blocklist, seize, burn-by-order, pause. The owner can act too.
 ///   blockedPropertyAccount   holds seized tokens (31 CFR Sec. 501.603). Can never be blocked.
+///
+/// A blocked account is frozen in full: it cannot send, receive, act as operator, approve,
+/// be approved or burn. Only `seize` and `burnByOrder` move its tokens.
 ///
 /// `permit` (EIP-2612) lets a holder approve with a signature, so a relayer can pay the gas.
 contract QUSD is ERC20, ERC20Permit, Ownable2Step {
@@ -22,6 +25,10 @@ contract QUSD is ERC20, ERC20Permit, Ownable2Step {
     address public complianceOfficer;
     address public blockedPropertyAccount;
     bool public paused;
+
+    /// @notice What the minter can still mint. Only the owner raises it, so a stolen minter
+    /// key cannot create more unbacked QUSD than this.
+    uint256 public mintAllowance;
 
     /// @dev Timestamp of the block in which the account was blocked; 0 means not blocked.
     mapping(address account => uint64 since) public blockedSince;
@@ -35,6 +42,7 @@ contract QUSD is ERC20, ERC20Permit, Ownable2Step {
     event Paused(address indexed by);
     event Unpaused(address indexed by);
     event MinterSet(address indexed account, address indexed by);
+    event MintAllowanceSet(uint256 allowance, address indexed by);
     event ComplianceOfficerSet(address indexed account, address indexed by);
     event BlockedPropertyAccountSet(address indexed account, address indexed by);
 
@@ -44,6 +52,7 @@ contract QUSD is ERC20, ERC20Permit, Ownable2Step {
     error AccountBlocked(address account);
     error AccountNotBlocked(address account);
     error InvalidParameters();
+    error MintAllowanceExceeded(uint256 requested, uint256 available);
     error RenounceDisabled();
 
     modifier onlyMinter() {
@@ -82,6 +91,9 @@ contract QUSD is ERC20, ERC20Permit, Ownable2Step {
     /// @param memo ledger reference (qusd_ledger id) for row-level reconciliation.
     function mintMemo(address to, uint256 amount, bytes32 memo) public onlyMinter {
         if (amount == 0) revert InvalidParameters();
+        uint256 available = mintAllowance;
+        if (amount > available) revert MintAllowanceExceeded(amount, available);
+        mintAllowance = available - amount;
         _mint(to, amount); // refused while paused or to a blocked recipient, see _update
         emit Mint(to, amount, memo, msg.sender);
     }
@@ -91,9 +103,11 @@ contract QUSD is ERC20, ERC20Permit, Ownable2Step {
     }
 
     /// @notice The minter burns from its own balance only. Destroying a holder's tokens is
-    /// `burnByOrder`. Like on Stacks, a pause does not stop redemption burns.
+    /// `burnByOrder`. Like on Stacks, a pause does not stop redemption burns; a block on the
+    /// minter does, because frozen tokens are only destroyed under an order.
     function burnMemo(uint256 amount, bytes32 memo) public onlyMinter {
         if (amount == 0) revert InvalidParameters();
+        if (isBlocked(msg.sender)) revert AccountBlocked(msg.sender);
         super._update(msg.sender, address(0), amount);
         emit Burn(msg.sender, amount, memo, msg.sender);
     }
@@ -153,6 +167,12 @@ contract QUSD is ERC20, ERC20Permit, Ownable2Step {
         emit MinterSet(account, msg.sender);
     }
 
+    /// @notice Sets (does not add to) what the minter can still mint.
+    function setMintAllowance(uint256 allowance) external onlyOwner {
+        mintAllowance = allowance;
+        emit MintAllowanceSet(allowance, msg.sender);
+    }
+
     function setComplianceOfficer(address account) external onlyOwner {
         if (account == address(0)) revert InvalidParameters();
         complianceOfficer = account;
@@ -185,5 +205,12 @@ contract QUSD is ERC20, ERC20Permit, Ownable2Step {
         if (isBlocked(to)) revert AccountBlocked(to);
         if (to == address(this)) revert InvalidParameters(); // tokens sent here would be stuck
         super._update(from, to, value);
+    }
+
+    /// @dev `approve`, `permit` and the allowance spent by `transferFrom` all end here.
+    function _approve(address holder, address spender, uint256 value, bool emitEvent) internal override {
+        if (isBlocked(holder)) revert AccountBlocked(holder);
+        if (isBlocked(spender)) revert AccountBlocked(spender);
+        super._approve(holder, spender, value, emitEvent);
     }
 }

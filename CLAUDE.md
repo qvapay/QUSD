@@ -14,24 +14,27 @@ The platform side (ledger, treasury bridge TronDealer, relayer, front-end, trans
 
 ## evm/
 
-Foundry project: Solidity 0.8.28, OpenZeppelin 5.4 and forge-std through Soldeer. There is no deploy script yet.
+Foundry project: Solidity 0.8.28, OpenZeppelin 5.4 and forge-std through Soldeer. `evm/ROADMAP.md` (Spanish) is the ordered plan, phase 1 being the GENIUS-compatible token; tick its boxes as work lands.
 
 ```bash
 cd evm
 forge soldeer install                      # once: fetches dependencies/ (git-ignored)
-forge test                                 # 37 unit tests; the fork suite is skipped
+forge test                                 # 43 unit tests; the fork suite is skipped
 forge test --match-test seizeTrade -vvv    # tests whose name matches, with traces
 BSC_RPC_URL=https://bsc-dataseed.bnbchain.org forge test --match-path "test/fork/*" -vv   # real PancakeSwap v3 on a mainnet fork
 forge fmt                                  # CI runs `forge fmt --check`
+forge script script/DeployQUSD.s.sol        # in-memory simulation; needs the QUSD_* variables in its header
 ```
 
 `forge build` must stay at zero warnings. The linter's false positives are silenced inline with `// forge-lint: disable-next-line(<lint>) -- reason`, and two lints are excluded for the whole project in `foundry.toml`.
 
-- `src/QUSD.sol` is the ERC-20 counterpart of `qusd-v2` on Stacks: same four roles (owner, minter, compliance officer, blocked-property account), same rules, 8 decimals, plus EIP-2612 `permit`. Every transfer, `transferFrom` and mint goes through the `_update` override (refused while paused or when the caller, sender or recipient is blocked). The compliance actions (`seize`, `burnByOrder`) and the minter's burn call `super._update` on purpose, to bypass those rules: they must keep working while paused and on blocked accounts.
+- `src/QUSD.sol` is the ERC-20 counterpart of `qusd-v2` on Stacks: same four roles (owner, minter, compliance officer, blocked-property account), 8 decimals, plus EIP-2612 `permit`. It is stricter than `qusd-v2` in three ways: a blocked account cannot approve or be approved (`_approve` override), a blocked minter cannot burn, and minting is capped by `mintAllowance`, which starts at 0 and only the owner sets. `docs/genius-compliance.md` maps each GENIUS obligation to its mechanism and its test: keep it in sync when the compliance surface changes. Every transfer, `transferFrom` and mint goes through the `_update` override (refused while paused or when the caller, sender or recipient is blocked). The compliance actions (`seize`, `burnByOrder`) and the minter's burn call `super._update` on purpose, to bypass those rules: they must keep working while paused and on blocked accounts.
 - `src/QusdP2PEscrow.sol` holds the seller's QUSD during a fiat P2P trade (`open` → `take` → `markPaid` → `release`, with `cancel`, `dispute`, `resolve`). Invariants the tests rely on: no payout while the seller **or** the buyer is on QUSD's blocklist; the arbiter acts only on trades a party disputed and can only pay the buyer or the seller; `seizeTrade` is the only compliance exit (never `QUSD.seize` on the escrow address, which would leave the other trades short); `token.balanceOf(escrow) == totalLocked`. A trade keeps the fee that was in force when it was opened.
 - Gas sponsorship is ERC-2771: users sign, a relayer submits through OpenZeppelin's `ERC2771Forwarder`. Only the escrow trusts the forwarder; the token deliberately does not, so a forwarder bug cannot move anyone's QUSD.
 - Swap and LP use PancakeSwap v3 directly (0.01% tier), with no contract of ours. `test/fork/PancakeV3.fork.t.sol` creates the pool, seeds it and swaps both ways; it is skipped unless `BSC_RPC_URL` is set, because public BSC nodes keep only recent state. BSC USDT has 18 decimals and no `permit`, so a sponsored USDT → QUSD swap is not solved yet.
-- The escrow is open to any wallet (no KYC allow-list), and whether BSC or Stacks is the main issuance chain was still undecided on 27 Dec 2026. Ask before assuming either.
+- `script/DeployQUSD.s.sol` deploys the token, assigns the roles and proposes the cold owner, who must then call `acceptOwnership()`. On chain id 56 it refuses shared roles. It has only been simulated: nothing is deployed on BSC testnet or mainnet. Tests call `deploy(Roles)` rather than `run()`, because forge runs tests in parallel and environment variables are shared between them.
+- Before mainnet, four decisions are open and listed in `ROADMAP.md`: upgradeable or immutable token, who holds each role on BSC, the mint-allowance policy, and the main issuance chain.
+- The escrow is open to any wallet (no KYC allow-list), which is also an open decision. Ask before assuming either.
 
 ## CI
 
