@@ -6,6 +6,7 @@
 
 **The SIP-010 token QvaPay, Inc. uses on Stacks to mirror the customer USD balances it holds in custody. 1 QUSD = 1 USD, redeemable at par.**
 
+[![mainnet](https://img.shields.io/badge/mainnet-qusd--v2%20live-2ea043?logo=stacks&logoColor=white)](https://explorer.hiro.so/txid/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2?chain=mainnet)
 [![tests](https://github.com/qvapay/QUSD/actions/workflows/test.yml/badge.svg)](https://github.com/qvapay/QUSD/actions/workflows/test.yml)
 [![Clarity 7](https://img.shields.io/badge/Clarity-7-5546ff?logo=stacks&logoColor=white)](https://docs.stacks.co/clarity)
 [![Epoch 4.1](https://img.shields.io/badge/Epoch-4.1-5546ff)](https://docs.stacks.co/concepts/stacks-101/epochs)
@@ -14,7 +15,8 @@
 [![28 tests](https://img.shields.io/badge/tests-28%20passing-2ea043)](tests)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue.svg)](#license)
 
-[**Explorer**](https://explorer.hiro.so/token/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD) ·
+[**Contract (v2)**](https://explorer.hiro.so/txid/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2?chain=mainnet) ·
+[**Token (v1)**](https://explorer.hiro.so/token/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD) ·
 [**Reserve disclosure**](https://www.qvapay.com/transparency/qusd) ·
 [**GENIUS Act compliance**](https://www.qvapay.com/transparency/genius) ·
 [**Compliance program**](https://www.qvapay.com/transparency) ·
@@ -26,15 +28,20 @@
 
 > QUSD is not legal tender, not a deposit, not FDIC-insured and not issued or backed by the U.S. government. Holding QUSD earns no interest or yield.
 
+> [!NOTE]
+> This folder is the Stacks side of QUSD. Its contracts are live on Stacks mainnet and the runbook here is still in use, but new development happens on BNB Smart Chain: see the [repository README](../README.md).
+
 ## Contents
 
 - [At a glance](#at-a-glance)
+- [Mainnet status](#mainnet-status)
 - [How QUSD fits QvaPay](#how-qusd-fits-qvapay)
 - [Why a v2](#why-a-v2)
 - [Contract interface](#contract-interface)
 - [Events](#events)
 - [Errors](#errors)
 - [Security model](#security-model)
+- [Integrating QUSD](#integrating-qusd)
 - [Quick start](#quick-start)
 - [Deployment](#deployment)
 - [Repository layout](#repository-layout)
@@ -48,14 +55,67 @@
 | Standard | [SIP-010](https://github.com/stacksgov/sips/blob/main/sips/sip-010/sip-010-fungible-token-standard.md) (`SP3FBR2AGK5H9QBDH3EEN6DF8EK8JY7RX8QJ5SVTE.sip-010-trait-ft-standard`) + SIP-016 metadata |
 | Issuer | QvaPay, Inc. — FinCEN-registered MSB, BSA ID 31000329382692 |
 | Peg · redemption | 1 QUSD = 1 USD, at par, through any enabled withdrawal rail |
-| v1 (live) | [`SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD`](https://explorer.hiro.so/token/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD) — minimal SIP-010, frozen |
-| v2 | `SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2` — GENIUS controls, **published** at block 9833902; roles, v1 retirement and the initial mint are still pending ([runbook](docs/deploy-v2.md)) |
+| v2 | [`SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2`](https://explorer.hiro.so/txid/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2?chain=mainnet) — GENIUS controls, **live on mainnet since 27 Dec 2026**, supply 0 until the migration |
+| v1 | [`SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD`](https://explorer.hiro.so/token/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD) — minimal SIP-010, in circulation until it is retired to zero |
+| Asset identifier | v2 `SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2::QUSD` · v1 `SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD::QUSD` |
 | Deployer | mainnet `SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2` · testnet `ST14CTSJZNKZ7YTR6C84368J2QXRW8RC20K8V67HB` |
 | Outstanding QUSD | published monthly at [qvapay.com/transparency/qusd](https://www.qvapay.com/transparency/qusd), read from `get-total-supply` |
 
+## Mainnet status
+
+`qusd-v2` was published on 27 December 2026. It starts with zero supply and every role on the deployer; v1 stays the token in circulation until the migration below is finished.
+
+| | |
+|---|---|
+| Contract | [`SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2`](https://explorer.hiro.so/txid/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2?chain=mainnet) |
+| Publish transaction | [`0x06bda72f…cc10e3aa`](https://explorer.hiro.so/txid/0x06bda72f050805472477b1c47e5f6ba8c9327fc233acce179c4c2577cc10e3aa?chain=mainnet) |
+| Block · time | Stacks 9,833,902 · Bitcoin 981,777 · 2026-12-27 02:08 UTC |
+| Language | Clarity 7, epoch 4.1 |
+| Source | [`contracts/qusd-v2.clar`](contracts/qusd-v2.clar), 13,320 bytes |
+| Source SHA-256 | `2a3db5fb1062c9b22ca3e95caeee88c740def6ef7f16d6be48cc7517bf3aa168` |
+
+### Migration from v1
+
+- [x] Publish `qusd-v2` (27 Dec 2026)
+- [ ] Assign the compliance officer and the blocked-property account
+- [ ] Freeze the bridge and take the v1 balance snapshot
+- [ ] Retire v1 to zero
+- [ ] Mint v2 equal to customer liabilities and re-deliver self-custody balances 1:1 to the same addresses
+- [ ] Switch qvapay.com and the treasury bridge to `qusd-v2`
+- [ ] Rotate the owner to the cold key
+
+Holders do not have to do anything: balances in self-custody wallets are re-issued in v2 at the same address.
+
+### Roles
+
+| Role | Holder on 27 Dec 2026 | Designated holder |
+|---|---|---|
+| `contract-owner` | deployer `SP14CTSJ…8KS2` | cold hardware wallet, through `transfer-ownership` → `accept-ownership` |
+| `minter` | deployer `SP14CTSJ…8KS2` | unchanged: the treasury bridge key |
+| `compliance-officer` | deployer `SP14CTSJ…8KS2` | `SP2J7CQBA1X225FNNQH5JDPXNV9R6J6R5DX5AXHQ9` |
+| `blocked-property-account` | deployer `SP14CTSJ…8KS2` | `SP1WFBS3FDQ6PW5QHSS951RY20A4YHFVWC1Q5YNB3` |
+
+### Verify it yourself
+
+The deployed source is byte-for-byte the file in this repository, and every role is readable on-chain without a key:
+
+```bash
+# source published on mainnet vs. this repository
+curl -s https://api.hiro.so/v2/contracts/source/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2/qusd-v2 | jq -rj .source | shasum -a 256
+shasum -a 256 contracts/qusd-v2.clar
+
+# live state
+node scripts/call.mjs get-total-supply --read
+node scripts/call.mjs get-owner --read
+node scripts/call.mjs get-minter --read
+node scripts/call.mjs get-compliance-officer --read
+node scripts/call.mjs get-blocked-property-account --read
+node scripts/call.mjs is-paused --read
+```
+
 ## How QUSD fits QvaPay
 
-Every credited deposit on qvapay.com **mints** QUSD and every completed withdrawal **burns** it, so that on-chain supply tracks the sum of customer balances. The treasury bridge (TronDealer) is the only caller of `mint` / `burn`; customers hold QUSD on the QvaPay ledger today, and on-chain withdrawal to a self-custody wallet is the next product step.
+Every credited deposit on qvapay.com **mints** QUSD and every completed withdrawal **burns** it, so that on-chain supply tracks the sum of customer balances. The treasury bridge (TronDealer) is the only caller of `mint` / `burn`; customers hold QUSD on the QvaPay ledger, and can withdraw it to a self-custody Stacks wallet or deposit it back with a plain SIP-010 transfer to or from the treasury.
 
 ```mermaid
 flowchart LR
@@ -189,12 +249,47 @@ FT primitive errors propagate unchanged: `u1` insufficient balance, `u2` sender 
 
 The 18 v2 tests in [`tests/qusd-v2.test.ts`](tests/qusd-v2.test.ts) exercise every role boundary, both blocklist directions, seize / burn-by-order preconditions, pause semantics and the two-step ownership flow.
 
+## Integrating QUSD
+
+For wallets, explorers and exchanges:
+
+- **Amounts** are integers in base units: 1 QUSD = `u100000000` (8 decimals).
+- **Asset identifier** for post-conditions and balance APIs: `SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2::QUSD`.
+- **A transfer can be refused.** `(err u105)` means the token is paused and `(err u106)` means the sender or the recipient is blocked. Check `is-paused` and `is-blocked` before crediting a deposit address.
+- **Seizures move balances without the holder signing.** Index the `seize` and `burn-by-order` events, not only `transfer`.
+- **Metadata** follows SIP-016: `get-token-uri` returns [`https://qvapay.com/qusd.json`](https://qvapay.com/qusd.json).
+
+```js
+import { makeContractCall, broadcastTransaction, Cl, Pc, PostConditionMode } from '@stacks/transactions'
+
+const QUSD = 'SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2'
+const amount = 150_000_000n // 1.5 QUSD
+
+const tx = await makeContractCall({
+	contractAddress: QUSD.split('.')[0],
+	contractName: 'qusd-v2',
+	functionName: 'transfer',
+	functionArgs: [Cl.uint(amount), Cl.principal(sender), Cl.principal(recipient), Cl.none()],
+	postConditions: [Pc.principal(sender).willSendEq(amount).ft(QUSD, 'QUSD')],
+	postConditionMode: PostConditionMode.Deny,
+	senderKey,
+	network: 'mainnet',
+})
+await broadcastTransaction({ transaction: tx, network: 'mainnet' })
+```
+
+```bash
+# balance of any address, no key needed
+node scripts/call.mjs get-balance SP… --read
+node scripts/call.mjs is-blocked SP… --read
+```
+
 ## Quick start
 
 Requires Node.js ≥ 22.12. The test runner ships its own simnet; the `clarinet` CLI (4.3 or later, older releases cannot read the `epoch = "4.1"` manifest) is only needed for `clarinet check` and the console.
 
 ```bash
-git clone https://github.com/qvapay/QUSD.git && cd QUSD
+git clone https://github.com/qvapay/QUSD.git && cd QUSD/stacks-old
 npm install
 npm test               # 28 tests across the three contracts
 npm run test:report    # + coverage and cost report
@@ -218,26 +313,28 @@ clarinet console       # REPL on simnet
 
 ## Deployment
 
-Step-by-step runbook, from the pre-flight checks to switching the treasury bridge: [docs/deploy-v2.md](docs/deploy-v2.md). In short:
+`qusd-v2` is published (see [Mainnet status](#mainnet-status)). The remaining steps, from assigning roles to switching the treasury bridge, are in the runbook: [docs/deploy-v2.md](docs/deploy-v2.md).
 
-1. `STX_PRIVATE_KEY=<hex> node scripts/publish.mjs --wait` publishes `qusd-v2` from the deployer key. Since Stacks 4.1 the network rejects a publish that pins a Clarity version and gives every new contract Clarity 7, so [`scripts/publish.mjs`](scripts/publish.mjs) sends the unversioned payload. Pause the treasury bridge first: it signs with the same key and nonce.
-2. Roles, v1 retirement, initial mint and ownership rotation are signed with [`scripts/call.mjs`](scripts/call.mjs):
+The contract was published with [`scripts/publish.mjs`](scripts/publish.mjs). Since Stacks 4.1 the network rejects a publish that pins a Clarity version and gives every new contract Clarity 7, so the script sends the unversioned payload; `clarinet deployments apply` with the saved plans no longer works.
+
+Roles, v1 retirement, the initial mint and the ownership rotation are signed with [`scripts/call.mjs`](scripts/call.mjs):
 
 ```bash
-STX_PRIVATE_KEY=<hex> node scripts/call.mjs set-compliance-officer SP…CCO --wait
-STX_PRIVATE_KEY=<hex> node scripts/call.mjs burn u95150855000000 SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2 --v1 --wait
-STX_PRIVATE_KEY=<hex> node scripts/call.mjs mint-memo u79303371000000 SP…HOT 0x6375743a… --wait
+node scripts/call.mjs set-compliance-officer SP2J7CQBA1X225FNNQH5JDPXNV9R6J6R5DX5AXHQ9 --wait
+node scripts/call.mjs get-total-supply --read --v1            # read v1 amounts live before burning
+node scripts/call.mjs burn u<amount> SP<holder> --v1 --wait
+node scripts/call.mjs mint-memo u<amount> SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2 0x<cut-off reference> --wait
 node scripts/call.mjs get-owner --read
 ```
 
-Both scripts read the signing key from the environment, either `STX_PRIVATE_KEY` (hex) or `STX_MNEMONIC` (the wallet's seed phrase, with `STX_ACCOUNT` for an account other than the first; see [`scripts/key.mjs`](scripts/key.mjs)), and target mainnet unless `--testnet` is passed. Add `--dry` to build a transaction without broadcasting it, `--wait` to block until it confirms (calls signed by one key must go serially), `--read` for read-only functions and `--contract=<address>` to target a rehearsal deployment.
+Both scripts read the signing key from the environment, either `STX_PRIVATE_KEY` (hex) or `STX_MNEMONIC` (the wallet's seed phrase, with `STX_ACCOUNT` for an account other than the first; see [`scripts/key.mjs`](scripts/key.mjs)), and target mainnet unless `--testnet` is passed. Load it with `read -s STX_MNEMONIC && export STX_MNEMONIC` so it never lands in the shell history or in a file. Add `--dry` to build a transaction without broadcasting it, `--wait` to block until it confirms (calls signed by one key must go serially), `--read` for read-only functions and `--contract=<address>` to target a rehearsal deployment. Pause the treasury bridge before any manual transaction from the deployer key: it signs with the same key and nonce.
 
 ## Repository layout
 
 ```
 contracts/
-  QUSD.clar              v1 — deployed on mainnet, frozen
-  qusd-v2.clar           v2 — GENIUS controls (this README)
+  QUSD.clar              v1 — on mainnet since June 2025, immutable, being retired
+  qusd-v2.clar           v2 — GENIUS controls, on mainnet since 27 Dec 2026, immutable
   qusd-notifier.clar     SIP-016 metadata refresh helper (not deployed)
 tests/                   vitest + @stacks/clarinet-sdk — 28 tests
 deployments/             Clarinet plans: simnet · devnet · testnet · mainnet
