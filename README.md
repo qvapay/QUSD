@@ -7,8 +7,8 @@
 **The SIP-010 token QvaPay, Inc. uses on Stacks to mirror the customer USD balances it holds in custody. 1 QUSD = 1 USD, redeemable at par.**
 
 [![tests](https://github.com/qvapay/QUSD/actions/workflows/test.yml/badge.svg)](https://github.com/qvapay/QUSD/actions/workflows/test.yml)
-[![Clarity 3](https://img.shields.io/badge/Clarity-3.0-5546ff?logo=stacks&logoColor=white)](https://docs.stacks.co/clarity)
-[![Epoch 3.1](https://img.shields.io/badge/Epoch-3.1-5546ff)](https://docs.stacks.co/concepts/stacks-101/epochs)
+[![Clarity 7](https://img.shields.io/badge/Clarity-7-5546ff?logo=stacks&logoColor=white)](https://docs.stacks.co/clarity)
+[![Epoch 4.1](https://img.shields.io/badge/Epoch-4.1-5546ff)](https://docs.stacks.co/concepts/stacks-101/epochs)
 [![SIP-010](https://img.shields.io/badge/SIP--010-fungible%20token-f7931a)](https://github.com/stacksgov/sips/blob/main/sips/sip-010/sip-010-fungible-token-standard.md)
 [![GENIUS Act](https://img.shields.io/badge/GENIUS%20Act-%C2%A7%204(a)(6)%20ready-2ea043)](https://www.qvapay.com/transparency/genius)
 [![28 tests](https://img.shields.io/badge/tests-28%20passing-2ea043)](tests)
@@ -191,7 +191,7 @@ The 18 v2 tests in [`tests/qusd-v2.test.ts`](tests/qusd-v2.test.ts) exercise eve
 
 ## Quick start
 
-Requires Node.js ≥ 22. The test runner ships its own simnet; the `clarinet` CLI is only needed for `clarinet check`, the console and real deployments.
+Requires Node.js ≥ 22.12. The test runner ships its own simnet; the `clarinet` CLI (4.3 or later, older releases cannot read the `epoch = "4.1"` manifest) is only needed for `clarinet check` and the console.
 
 ```bash
 git clone https://github.com/qvapay/QUSD.git && cd QUSD
@@ -201,7 +201,7 @@ npm run test:report    # + coverage and cost report
 ```
 
 ```bash
-brew install clarinet  # optional
+brew install clarinet  # optional, 4.3 or later
 clarinet check         # static analysis
 clarinet console       # REPL on simnet
 ```
@@ -218,18 +218,19 @@ clarinet console       # REPL on simnet
 
 ## Deployment
 
-Step-by-step runbook, from installing Clarinet to switching the treasury bridge: [docs/deploy-v2.md](docs/deploy-v2.md). In short:
+Step-by-step runbook, from the pre-flight checks to switching the treasury bridge: [docs/deploy-v2.md](docs/deploy-v2.md). In short:
 
-1. `clarinet deployments apply -p deployments/default.mainnet-plan.yaml` publishes `qusd-v2` (the v1 batch is skipped as already deployed).
+1. `STX_PRIVATE_KEY=<hex> node scripts/publish.mjs --wait` publishes `qusd-v2` from the deployer key. Since Stacks 4.1 the network rejects a publish that pins a Clarity version and gives every new contract Clarity 7, so [`scripts/publish.mjs`](scripts/publish.mjs) sends the unversioned payload. Pause the treasury bridge first: it signs with the same key and nonce.
 2. Roles, v1 retirement, initial mint and ownership rotation are signed with [`scripts/call.mjs`](scripts/call.mjs):
 
 ```bash
-STX_PRIVATE_KEY=<hex> node scripts/call.mjs set-compliance-officer SP…CCO
-STX_PRIVATE_KEY=<hex> node scripts/call.mjs burn u95150855000000 SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2 --v1
-STX_PRIVATE_KEY=<hex> node scripts/call.mjs mint-memo u79303371000000 SP…HOT 0x6375743a…
+STX_PRIVATE_KEY=<hex> node scripts/call.mjs set-compliance-officer SP…CCO --wait
+STX_PRIVATE_KEY=<hex> node scripts/call.mjs burn u95150855000000 SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2 --v1 --wait
+STX_PRIVATE_KEY=<hex> node scripts/call.mjs mint-memo u79303371000000 SP…HOT 0x6375743a… --wait
+node scripts/call.mjs get-owner --read
 ```
 
-`settings/Mainnet.toml` / `settings/Testnet.toml` hold the deployer mnemonic and are git-ignored. Add `--dry` to build a transaction without broadcasting it.
+Both scripts read the signing key from the environment, either `STX_PRIVATE_KEY` (hex) or `STX_MNEMONIC` (the wallet's seed phrase, with `STX_ACCOUNT` for an account other than the first; see [`scripts/key.mjs`](scripts/key.mjs)), and target mainnet unless `--testnet` is passed. Add `--dry` to build a transaction without broadcasting it, `--wait` to block until it confirms (calls signed by one key must go serially), `--read` for read-only functions and `--contract=<address>` to target a rehearsal deployment.
 
 ## Repository layout
 
@@ -238,8 +239,10 @@ contracts/
   QUSD.clar              v1 — deployed on mainnet, frozen
   qusd-v2.clar           v2 — GENIUS controls (this README)
   qusd-notifier.clar     SIP-016 metadata refresh helper (not deployed)
-tests/                   vitest + @hirosystems/clarinet-sdk — 28 tests
+tests/                   vitest + @stacks/clarinet-sdk — 28 tests
 deployments/             Clarinet plans: simnet · devnet · testnet · mainnet
+scripts/publish.mjs      publish qusd-v2 (unversioned payload, Clarity 7)
+scripts/key.mjs          signing key from STX_PRIVATE_KEY or STX_MNEMONIC
 scripts/call.mjs         sign & broadcast contract calls from the CLI
 docs/
   genius-compliance.md   GENIUS Act obligations ↔ contract mechanisms

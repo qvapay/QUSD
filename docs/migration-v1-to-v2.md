@@ -18,10 +18,10 @@ minted in production, so nothing on-chain represents a customer balance yet.
 ## 1. Deploy v2 (supply 0)
 
 ```bash
-clarinet deployments apply -p deployments/default.mainnet-plan.yaml
+STX_PRIVATE_KEY=<deployer hex> node scripts/publish.mjs --wait
 ```
 
-Only batch 1 (`qusd-v2`) is new; batch 0 is the historical v1 publish and is skipped.
+Since Stacks 4.1 (mainnet, Bitcoin block 979500, December 2026) a publish that pins a Clarity version is rejected and every new contract gets Clarity 7. `scripts/publish.mjs` sends the unversioned payload; Clarinet releases before 4.2 and the saved `deployments/*.mainnet-plan.yaml` plans pin Clarity 3 and no longer work. Pause the TronDealer bridge before publishing: it signs with the same key, and a publish with a higher fee would replace a pending mint or burn that uses the same nonce.
 
 ## 2. Assign roles from the deployer key
 

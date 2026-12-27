@@ -12,24 +12,16 @@ path = 'contracts/QUSD.clar'
 clarity_version = 3
 epoch = 3.1
 
+# Desde Stacks 4.1 (dic 2026) todo contrato nuevo se publica como Clarity 7, sin versión en el payload.
 [contracts.qusd-v2]
 path = 'contracts/qusd-v2.clar'
-clarity_version = 3
-epoch = 3.1
+clarity_version = 7
+epoch = "4.1"
 
 [contracts.qusd-notifier]
 path = 'contracts/qusd-notifier.clar'
 clarity_version = 3
 epoch = 3.1
-[repl.analysis]
-passes = ['check_checker']
-
-[repl.analysis.check_checker]
-strict = false
-trusted_sender = false
-trusted_caller = false
-callee_filter = false
-
 [repl.remote_data]
 enabled = false
 api_url = 'https://api.hiro.so'

@@ -90,7 +90,7 @@
     (print {
         notification: "token-metadata-update",
         payload: {
-            contract-id: (as-contract tx-sender),
+            contract-id: current-contract,
             token-class: "ft"
         }
     })
