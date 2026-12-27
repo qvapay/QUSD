@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/src/Test.sol";
 import {IERC20} from "@openzeppelin-contracts/token/ERC20/IERC20.sol";
 import {QUSD} from "../../src/QUSD.sol";
+import {QUSDProxy} from "../utils/QUSDProxy.sol";
 
 interface IPancakeV3PositionManager {
     struct MintParams {
@@ -74,7 +75,7 @@ contract PancakeV3ForkTest is Test {
         }
         vm.createSelectFork(url);
 
-        qusd = new QUSD(treasury);
+        qusd = QUSDProxy.deploy(treasury);
         vm.startPrank(treasury);
         qusd.setComplianceOfficer(cco);
         qusd.setMintAllowance(51_000 * QUSD_UNIT);

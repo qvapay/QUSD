@@ -15,6 +15,7 @@ remappings_version = false   # import as @openzeppelin-contracts/... and forge-s
 [dependencies]
 forge-std = "1.9.7"
 "@openzeppelin-contracts" = "5.4.0"
+"@openzeppelin-contracts-upgradeable" = "5.4.0"
 
 [lint]
 # uint64(block.timestamp) cannot truncate, and Ownable already rejects a zero owner
