@@ -4,7 +4,7 @@ Orden de trabajo para llevar el ecosistema de QvaPay a BSC: token, rampa, patroc
 
 | Fase | Qué entrega | Estado |
 |---|---|---|
-| 1 | Token QUSD compatible con GENIUS, en mainnet | código, tests y ensayo en testnet listos; faltan 4 decisiones, revisión legal y auditoría |
+| 1 | Token QUSD compatible con GENIUS, en mainnet | desplegado con supply 0 y código verificado; antes de emitir faltan 4 decisiones, llaves definitivas, revisión legal y auditoría |
 | 2 | Rampa entre el saldo QvaPay y la wallet en BSC | sin empezar (qpweb / TronDealer) |
 | 3 | Gas patrocinado | contrato listo en el escrow; falta el relayer |
 | 4 | Swap y LP en PancakeSwap v3 | probado en fork; falta script y política de liquidez |
@@ -24,21 +24,23 @@ Hecho:
 - [x] Token actualizable (proxy UUPS): solo el owner actualiza, el estado sobrevive y el layout de storage está fijado por un test.
 - [x] Script de despliegue (`script/DeployQUSD.s.sol`): lógica + proxy; rechaza roles compartidos en mainnet.
 - [x] Ensayo completo en testnet de BSC (27 dic 2026): despliegue, roles, aceptar ownership, emitir con tope, bloquear, incautar, quemar por orden, pausar y actualizar la lógica. Direcciones y pasos en [docs/deployments.md](docs/deployments.md); se repite con `script/rehearse-testnet.sh`.
+- [x] Despliegue en mainnet (27 dic 2026): token `0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637`, supply 0 y tope de emisión 0. El owner aceptó desde una hardware wallet y el deployer quedó sin ningún rol.
+- [x] Código verificado en BscScan y Sourcify (mainnet). El token de prueba de testnet queda sin verificar.
 
-Decisiones tuyas (bloquean el despliegue):
+Decisiones tuyas (bloquean la emisión):
 
 - [x] **Actualizable o inmutable**: actualizable (27 dic 2026), porque la regla de FinCEN sobre bloquear/congelar/rechazar sigue en propuesta.
 - [ ] **Quién actualiza**: ¿owner multisig?, ¿timelock antes de cada actualización?
-- [ ] **Llaves en BSC**: owner (¿multisig?), minter, oficial de cumplimiento, cuenta de propiedad bloqueada.
+- [ ] **Llaves en BSC**: el owner está en una hardware wallet de una sola llave (¿multisig?). El minter, el oficial de cumplimiento y la cuenta de propiedad bloqueada son direcciones provisionales: hay que cambiarlas por las definitivas antes de emitir.
 - [ ] **Política del tope de emisión**: monto y cada cuánto se recarga.
 - [ ] **Red de emisión principal**: BSC o Stacks. Define cómo suma el reporte de reservas.
 
 Pendiente:
 
 - [ ] Revisión del oficial de cumplimiento y de abogado sobre el mapa de cumplimiento.
-- [ ] Verificar el código en BscScan (testnet y mainnet).
 - [ ] Auditoría externa del token.
-- [ ] Despliegue en mainnet y `acceptOwnership` desde la llave fría.
+- [ ] Cambiar a las llaves definitivas del minter, del oficial de cumplimiento y de la cuenta de propiedad bloqueada.
+- [ ] Fijar el primer tope de emisión desde el owner.
 - [ ] Reporte de reservas en qpweb: sumar el supply de BSC al de Stacks.
 
 Criterio de salida: token en mainnet con supply 0, roles en sus llaves definitivas, auditoría sin hallazgos abiertos de severidad alta, y visto bueno escrito del oficial de cumplimiento.

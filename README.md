@@ -7,7 +7,7 @@
 **The USD stablecoin of QvaPay, Inc. 1 QUSD = 1 USD, redeemable at par. Now being built for BNB Smart Chain.**
 
 [![tests](https://github.com/qvapay/QUSD/actions/workflows/test.yml/badge.svg)](https://github.com/qvapay/QUSD/actions/workflows/test.yml)
-[![BNB Smart Chain](https://img.shields.io/badge/BNB%20Smart%20Chain-not%20deployed%20yet-f0b90b?logo=bnbchain&logoColor=white)](evm/ROADMAP.md)
+[![BNB Smart Chain](https://img.shields.io/badge/BNB%20Smart%20Chain-deployed%20%C2%B7%20nothing%20issued%20yet-f0b90b?logo=bnbchain&logoColor=white)](https://bscscan.com/address/0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637)
 [![Solidity 0.8.28](https://img.shields.io/badge/Solidity-0.8.28-363636?logo=solidity&logoColor=white)](evm/foundry.toml)
 [![ERC-20](https://img.shields.io/badge/ERC--20-EIP--2612%20permit-627eea)](https://eips.ethereum.org/EIPS/eip-2612)
 [![GENIUS Act](https://img.shields.io/badge/GENIUS%20Act-%C2%A7%204(a)(6)%20controls-2ea043)](evm/docs/genius-compliance.md)
@@ -28,7 +28,7 @@
 > QUSD is not legal tender, not a deposit, not FDIC-insured and not issued or backed by the U.S. government. Holding QUSD earns no interest or yield.
 
 > [!IMPORTANT]
-> **There is no QUSD contract on BNB Smart Chain yet.** The code in [`evm/`](evm) is in development: rehearsed on BSC testnet with throwaway keys ([record](evm/docs/deployments.md)), not on mainnet, not audited. Until an address is published in this README and on qvapay.com, any token on BSC that uses the QUSD name is not issued by QvaPay. The contracts that are live today are on Stacks: see [QUSD on Stacks](#qusd-on-stacks).
+> **QUSD on BNB Smart Chain is [`0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637`](https://bscscan.com/address/0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637).** It was deployed on 27 December 2026 and its source is verified on BscScan and Sourcify ([record](evm/docs/deployments.md)). **Nothing has been issued on BSC yet:** the supply is 0 and the mint allowance is 0. The contract is not audited. Any other token on BSC that uses the QUSD name is not issued by QvaPay. The QUSD in circulation today is on Stacks: see [QUSD on Stacks](#qusd-on-stacks).
 
 ## Contents
 
@@ -59,7 +59,7 @@
 | Target network | BNB Smart Chain, chain id 56 |
 | Standards | ERC-20 · EIP-2612 `permit` · UUPS proxy (ERC-1967, ERC-1822) · ERC-2771 meta-transactions (escrow only) |
 | Toolchain | Foundry · Solidity 0.8.28 · OpenZeppelin Contracts 5.4 |
-| BSC address | none yet |
+| BSC address | [`0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637`](https://bscscan.com/address/0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637) (proxy). Supply 0, issuance not started |
 | Stacks | [`SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2`](https://explorer.hiro.so/txid/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2?chain=mainnet) and [`.QUSD`](https://explorer.hiro.so/token/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD) (v1), both live |
 | Outstanding QUSD | published monthly at [qvapay.com/transparency/qusd](https://www.qvapay.com/transparency/qusd) |
 
@@ -118,14 +118,14 @@ Full plan with exit criteria, in Spanish: [`evm/ROADMAP.md`](evm/ROADMAP.md). St
 
 | Phase | Delivers | Status |
 |---|---|---|
-| 1 | GENIUS-compatible QUSD token on mainnet | code, tests and testnet rehearsal done · 4 decisions, legal review and audit pending |
+| 1 | GENIUS-compatible QUSD token on mainnet | deployed with supply 0, source verified · before issuance: 4 decisions, definitive role keys, legal review and audit |
 | 2 | Ramp between the QvaPay balance and a BSC wallet | not started (platform side) |
 | 3 | Sponsored gas | contract side done · relayer pending |
 | 4 | Swap and liquidity on PancakeSwap v3 | proven on a mainnet fork · pool script and liquidity policy pending |
 | 5 | P2P with escrow | contract and tests done · 2 decisions, front-end and dispute operations pending |
 | 6 | Base | same code, after phase 5 |
 
-Decisions that block a mainnet deployment:
+Decisions. The four open ones about the token block issuance; the last two block the escrow's deployment:
 
 - [x] **Upgradeable or immutable token**: upgradeable, decided on 27 December 2026. The FinCEN rule on blocking, freezing and rejecting is still a proposal, and an immutable token cannot gain a capability later.
 - [ ] **Who can upgrade, and how fast**: whether the owner is a multisig, and whether upgrades wait behind a timelock.
@@ -323,7 +323,7 @@ cast call $QUSD "totalSupply()(uint256)"                                   # 150
 
 ## Integrating QUSD
 
-For wallets, explorers, exchanges and anyone building on top. There is no mainnet address yet; this is what will hold once there is.
+For wallets, explorers, exchanges and anyone building on top. The token is `0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637` on BSC mainnet (chain id 56); nothing has been issued there yet.
 
 - **8 decimals.** 1 QUSD = `100000000` base units. Do not assume 18.
 - **The address is a proxy.** It never changes; the logic behind it can, and only the owner changes it. Explorers show the functions under "Read as Proxy" and "Write as Proxy". Watch the ERC-1967 `Upgraded` event to know when the logic changed.
@@ -344,7 +344,16 @@ cast call $QUSD "mintAllowance()(uint256)"
 
 ## Deployment
 
-Nothing is deployed on BSC mainnet. On 27 December 2026 [`evm/script/DeployQUSD.s.sol`](evm/script/DeployQUSD.s.sol) and every control, an upgrade included, were rehearsed on BSC testnet with throwaway keys: addresses and steps are in [`evm/docs/deployments.md`](evm/docs/deployments.md), and [`evm/script/rehearse-testnet.sh`](evm/script/rehearse-testnet.sh) repeats the run. That testnet token is a test fixture, not QUSD.
+QUSD was deployed on BSC mainnet on 27 December 2026 with [`evm/script/DeployQUSD.s.sol`](evm/script/DeployQUSD.s.sol), from commit `a262246`.
+
+| | Address |
+|---|---|
+| Token (proxy) | [`0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637`](https://bscscan.com/address/0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637) |
+| Logic | [`0x5073cFE7C7D03630D85490551AaF71e093214F24`](https://bscscan.com/address/0x5073cFE7C7D03630D85490551AaF71e093214F24) |
+
+Both are verified on BscScan and Sourcify. The supply and the mint allowance are 0, the cold owner accepted ownership from a hardware wallet, and the deployer holds no role. The escrow and the forwarder are not deployed.
+
+Earlier the same day the script and every control, an upgrade included, were rehearsed on BSC testnet with throwaway keys; [`evm/script/rehearse-testnet.sh`](evm/script/rehearse-testnet.sh) repeats that run, and the testnet token is a test fixture, not QUSD. Addresses, transactions and checks for both networks: [`evm/docs/deployments.md`](evm/docs/deployments.md).
 
 ```bash
 cd evm
@@ -356,7 +365,7 @@ QUSD_OWNER=0x… QUSD_MINTER=0x… QUSD_COMPLIANCE_OFFICER=0x… QUSD_BLOCKED_PR
 - The script deploys the logic contract and its proxy (the proxy is the token), hands each role to its key and **proposes** the cold owner, who must then call `acceptOwnership()` from its own wallet. Until then the deployer is still the owner and can upgrade.
 - `QUSD_MINT_ALLOWANCE` is optional and defaults to 0: nothing can be minted until the owner sets it.
 - On chain id 56 it refuses a minter that is also the owner, the compliance officer or the blocked-property account, a compliance officer that is also the owner, and a deployer that is also the owner.
-- Before mainnet: the open decisions above, source verification on BscScan, an external audit and written sign-off from the compliance officer.
+- Before any issuance: the open decisions above, definitive keys for the minter, the compliance officer and the blocked-property account, an external audit and written sign-off from the compliance officer.
 
 ## QUSD on Stacks
 
@@ -379,7 +388,7 @@ evm/                       QUSD for BNB Smart Chain — active
   script/rehearse-testnet.sh  the whole life cycle on BSC testnet, with throwaway keys
   test/                    49 forge tests, plus 3 on a BSC mainnet fork
   docs/genius-compliance.md  GENIUS Act obligations ↔ contract mechanisms ↔ tests
-  docs/deployments.md      what is deployed where: testnet rehearsal, nothing on mainnet
+  docs/deployments.md      what is deployed where: BSC mainnet and the testnet rehearsal
   ROADMAP.md               phases, exit criteria and open decisions (Spanish)
 stacks-old/                QUSD on Stacks — live on mainnet, no new development
   contracts/               QUSD.clar (v1) · qusd-v2.clar · qusd-notifier.clar
@@ -411,7 +420,7 @@ Colour: `#6759EF` background, white symbol. QUSD is a QvaPay, Inc. trademark; us
 |---|---|
 | [Roadmap](evm/ROADMAP.md) | the six phases, their exit criteria and the open decisions (Spanish) |
 | [GENIUS Act mapping](evm/docs/genius-compliance.md) | each obligation of Pub. L. 119-27, its mechanism in `QUSD.sol` and its test |
-| [Deployments](evm/docs/deployments.md) | the BSC testnet rehearsal: addresses, steps and final state. Nothing on mainnet |
+| [Deployments](evm/docs/deployments.md) | BSC mainnet and the testnet rehearsal: addresses, transactions, checks |
 | [QUSD on Stacks](stacks-old/README.md) | the SIP-010 contracts, their interface and the deploy runbook |
 | [Monthly reserve disclosure](https://www.qvapay.com/transparency/qusd) | outstanding QUSD, reserve composition, redemption policy |
 | [Compliance program](https://www.qvapay.com/transparency) | BSA/AML, OFAC screening, Travel Rule, SAR |
