@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: ISC
 pragma solidity 0.8.28;
 
-import {ERC20} from "@openzeppelin-contracts/token/ERC20/ERC20.sol";
-import {ERC20Permit} from "@openzeppelin-contracts/token/ERC20/extensions/ERC20Permit.sol";
-import {Ownable, Ownable2Step} from "@openzeppelin-contracts/access/Ownable2Step.sol";
+import {ERC20Upgradeable} from "@openzeppelin-contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
+import {
+    ERC20PermitUpgradeable
+} from "@openzeppelin-contracts-upgradeable/token/ERC20/extensions/ERC20PermitUpgradeable.sol";
+import {Ownable2StepUpgradeable} from "@openzeppelin-contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
+import {UUPSUpgradeable} from "@openzeppelin-contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
 /// @title QUSD (QvaPayUSD) on BSC
 /// @notice ERC-20 with the controls the GENIUS Act (Pub. L. 119-27, Sec. 4(a)(5)-(6)) asks of a
 /// payment stablecoin issuer: freeze, seize, burn under a lawful order and prevent transfers.
 /// It mirrors `qusd-v2` on Stacks: same four roles, same rules, 8 decimals.
 ///
-///   owner                    cold key. Rotates every role; two-step transfer, never renounced.
+///   owner                    cold key. Rotates every role and upgrades the code; two-step
+///                            transfer, never renounced.
 ///   minter                   operational key (treasury bridge). Mints on credited deposits, up
 ///                            to the allowance the owner set, and burns only from its OWN balance.
 ///   complianceOfficer        blocklist, seize, burn-by-order, pause. The owner can act too.
@@ -20,7 +24,15 @@ import {Ownable, Ownable2Step} from "@openzeppelin-contracts/access/Ownable2Step
 /// be approved or burn. Only `seize` and `burnByOrder` move its tokens.
 ///
 /// `permit` (EIP-2612) lets a holder approve with a signature, so a relayer can pay the gas.
-contract QUSD is ERC20, ERC20Permit, Ownable2Step {
+///
+/// Upgradeable (UUPS): this contract is the logic behind an ERC-1967 proxy, and the proxy's
+/// address is the token. Only the owner can point the proxy at new logic. The reason is that
+/// the rules an issuer must follow are not final yet; the cost is that the owner key can
+/// change everything, so it belongs in a multisig.
+///
+/// Storage: the OpenZeppelin parents keep their state in ERC-7201 namespaces, so the
+/// variables below start at slot 0. A new version may only APPEND variables after them.
+contract QUSD is ERC20Upgradeable, ERC20PermitUpgradeable, Ownable2StepUpgradeable, UUPSUpgradeable {
     address public minter;
     address public complianceOfficer;
     address public blockedPropertyAccount;
@@ -65,8 +77,17 @@ contract QUSD is ERC20, ERC20Permit, Ownable2Step {
         _;
     }
 
+    /// @dev The logic contract itself can never be initialized or used as a token.
+    constructor() {
+        _disableInitializers();
+    }
+
+    /// @notice Runs once, in the transaction that creates the proxy.
     /// @param initialOwner receives every role; it reassigns them after deployment.
-    constructor(address initialOwner) ERC20("QvaPayUSD", "QUSD") ERC20Permit("QvaPayUSD") Ownable(initialOwner) {
+    function initialize(address initialOwner) external initializer {
+        __ERC20_init("QvaPayUSD", "QUSD");
+        __ERC20Permit_init("QvaPayUSD");
+        __Ownable_init(initialOwner);
         minter = initialOwner;
         complianceOfficer = initialOwner;
         blockedPropertyAccount = initialOwner;
@@ -186,7 +207,10 @@ contract QUSD is ERC20, ERC20Permit, Ownable2Step {
         emit BlockedPropertyAccountSet(account, msg.sender);
     }
 
-    /// @dev An ownerless token could never rotate a compromised role.
+    /// @dev Called by `upgradeToAndCall`. The compliance officer and the minter cannot upgrade.
+    function _authorizeUpgrade(address newImplementation) internal override onlyOwner {}
+
+    /// @dev An ownerless token could never rotate a compromised role, nor be upgraded.
     function renounceOwnership() public pure override {
         revert RenounceDisabled();
     }

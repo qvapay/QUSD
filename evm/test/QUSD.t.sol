@@ -3,7 +3,27 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/src/Test.sol";
 import {Ownable} from "@openzeppelin-contracts/access/Ownable.sol";
+import {ERC1967Utils} from "@openzeppelin-contracts/proxy/ERC1967/ERC1967Utils.sol";
+import {Initializable} from "@openzeppelin-contracts-upgradeable/proxy/utils/Initializable.sol";
+import {UUPSUpgradeable} from "@openzeppelin-contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import {QUSD} from "../src/QUSD.sol";
+import {QUSDProxy} from "./utils/QUSDProxy.sol";
+
+/// Stand-in for a future version: same storage, one variable appended.
+contract QUSDV2Mock is QUSD {
+    uint256 public addedInV2;
+
+    function setAddedInV2(uint256 value) external onlyOwner {
+        addedInV2 = value;
+    }
+}
+
+/// Logic with no upgrade function: pointing the proxy at it would lock the token forever.
+contract NotUpgradeable {
+    function decimals() external pure returns (uint8) {
+        return 8;
+    }
+}
 
 contract QUSDTest is Test {
     uint256 constant ONE = 1e8; // 1 QUSD (8 decimals)
@@ -18,7 +38,7 @@ contract QUSDTest is Test {
     address carol = makeAddr("carol");
 
     function setUp() public {
-        token = new QUSD(owner);
+        token = QUSDProxy.deploy(owner);
         vm.startPrank(owner);
         token.setMinter(minter);
         token.setMintAllowance(1_000_000 * ONE);
@@ -47,7 +67,7 @@ contract QUSDTest is Test {
     }
 
     function test_deployerOwnerHoldsEveryRoleAtDeploy() public {
-        QUSD fresh = new QUSD(owner);
+        QUSD fresh = QUSDProxy.deploy(owner);
         assertEq(fresh.owner(), owner);
         assertEq(fresh.minter(), owner);
         assertEq(fresh.complianceOfficer(), owner);
@@ -369,5 +389,104 @@ contract QUSDTest is Test {
         _block(holder);
         vm.expectRevert(abi.encodeWithSelector(QUSD.AccountBlocked.selector, holder));
         token.permit(holder, alice, ONE, deadline, v, r, s); // a signature made before the block is dead too
+    }
+
+    // --- upgradeability -------------------------------------------------------------------
+
+    function _logic() internal view returns (address) {
+        return address(uint160(uint256(vm.load(address(token), ERC1967Utils.IMPLEMENTATION_SLOT))));
+    }
+
+    function _upgrade(address newLogic) internal {
+        vm.prank(owner);
+        token.upgradeToAndCall(newLogic, "");
+    }
+
+    function test_logicContractCannotBeInitialized_andTheProxyOnlyOnce() public {
+        QUSD logic = QUSD(_logic());
+        vm.expectRevert(Initializable.InvalidInitialization.selector);
+        logic.initialize(bob); // nobody can take over the logic contract
+        assertEq(logic.owner(), address(0));
+
+        vm.expectRevert(Initializable.InvalidInitialization.selector);
+        token.initialize(bob); // nor re-run the setup of the live token
+        assertEq(token.owner(), owner);
+    }
+
+    function test_onlyTheOwnerUpgrades_notTheMinterNorTheComplianceOfficer() public {
+        address v2 = address(new QUSDV2Mock());
+        address[3] memory others = [minter, cco, alice];
+        for (uint256 i = 0; i < others.length; i++) {
+            vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, others[i]));
+            vm.prank(others[i]);
+            token.upgradeToAndCall(v2, "");
+        }
+
+        address v1 = _logic();
+        vm.expectRevert(UUPSUpgradeable.UUPSUnauthorizedCallContext.selector);
+        vm.prank(owner);
+        QUSD(v1).upgradeToAndCall(v2, ""); // only through the proxy
+
+        _upgrade(v2);
+        assertEq(_logic(), v2);
+    }
+
+    function test_upgradeKeepsBalancesRolesBlocklistAndSignatures_evenWhilePaused() public {
+        _mint(alice, 10 * ONE);
+        vm.prank(alice);
+        token.approve(carol, 3 * ONE);
+        _block(bob);
+        vm.prank(cco);
+        token.pause();
+        bytes32 domain = token.DOMAIN_SEPARATOR();
+        uint256 allowanceLeft = token.mintAllowance();
+
+        _upgrade(address(new QUSDV2Mock()));
+
+        assertEq(token.name(), "QvaPayUSD");
+        assertEq(token.decimals(), 8);
+        assertEq(token.balanceOf(alice), 10 * ONE);
+        assertEq(token.totalSupply(), 10 * ONE);
+        assertEq(token.allowance(alice, carol), 3 * ONE);
+        assertEq(token.owner(), owner);
+        assertEq(token.minter(), minter);
+        assertEq(token.complianceOfficer(), cco);
+        assertEq(token.blockedPropertyAccount(), vault);
+        assertEq(token.mintAllowance(), allowanceLeft);
+        assertTrue(token.isBlocked(bob));
+        assertTrue(token.paused());
+        assertEq(token.DOMAIN_SEPARATOR(), domain); // signed permits stay valid
+
+        // the new logic is live, and the old rules still hold
+        vm.prank(owner);
+        QUSDV2Mock(address(token)).setAddedInV2(7);
+        assertEq(QUSDV2Mock(address(token)).addedInV2(), 7);
+        vm.prank(cco);
+        token.unpause();
+        vm.expectRevert(abi.encodeWithSelector(QUSD.AccountBlocked.selector, bob));
+        vm.prank(alice);
+        token.transfer(bob, ONE);
+    }
+
+    function test_upgradeToLogicThatCannotUpgradeAgainIsRefused() public {
+        address dead = address(new NotUpgradeable());
+        vm.expectRevert(abi.encodeWithSelector(ERC1967Utils.ERC1967InvalidImplementation.selector, dead));
+        vm.prank(owner);
+        token.upgradeToAndCall(dead, "");
+    }
+
+    /// A new version may only append variables. If this test fails, the layout moved and an
+    /// upgrade would corrupt the live token.
+    function test_storageLayoutIsPinned() public {
+        _block(bob);
+        vm.prank(cco);
+        token.pause();
+        address proxy = address(token);
+
+        assertEq(vm.load(proxy, bytes32(uint256(0))), bytes32(uint256(uint160(minter))));
+        assertEq(vm.load(proxy, bytes32(uint256(1))), bytes32(uint256(uint160(cco))));
+        assertEq(vm.load(proxy, bytes32(uint256(2))), bytes32((uint256(1) << 160) | uint256(uint160(vault)))); // paused sits above the address
+        assertEq(vm.load(proxy, bytes32(uint256(3))), bytes32(token.mintAllowance()));
+        assertEq(vm.load(proxy, keccak256(abi.encode(bob, uint256(4)))), bytes32(uint256(token.blockedSince(bob))));
     }
 }

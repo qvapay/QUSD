@@ -14,7 +14,7 @@ This is an engineering mapping, not legal advice. It has not been reviewed by co
 | OCC final rule (issued 21 Oct 2026) | effective 18 Jan 2027 | reported not to define "freeze" or "seize" and not to mandate a particular technical design ([summary](https://coti.io/blog/genius-act-final-rule/), [Davis Polk](https://www.davispolk.com/insights/client-update/occ-finalizes-regulatory-framework-implement-genius-act)) |
 | FinCEN / OFAC AML and sanctions program rule | **proposed** 10 Apr 2026, no final rule found | the technical ability to block, freeze and reject would reach **secondary-market** transfers, without a duty to monitor them ([NPRM](https://www.fincen.gov/system/files/2026-04/PPSI-AMLCFT-NPRM.pdf)) |
 
-Check the Federal Register before relying on any of these dates. If the final FinCEN rule adds a capability, an immutable token cannot gain it: see *Open decisions*.
+Check the Federal Register before relying on any of these dates. If the final FinCEN rule adds a capability, the token can gain it through an upgrade: see *Upgradeability*.
 
 ## Contract-side mapping
 
@@ -30,7 +30,7 @@ Check the Federal Register before relying on any of these dates. If the final Fi
 | § 4(a)(1), § 4(a)(3) | Outstanding stablecoins for the monthly report | `totalSupply()`; `Mint` / `Burn` carry a `bytes32` ledger reference | `test_minterMintsAndEventCarriesMemo` |
 | § 4(a)(9) | Name must not suggest U.S. government backing | `QvaPayUSD` / `QUSD` | `test_identity` |
 | § 4(a)(11) | No interest or yield for holding | no yield mechanics; supply changes only through mint, burn and `burnByOrder` | — |
-| Key management | Separation of duties | owner ≠ minter ≠ compliance officer; two-step ownership that cannot be renounced; the deploy script refuses shared roles on mainnet | `test_onlyOwnerRotatesRoles`, `test_ownershipIsTwoStepAndCannotBeRenounced`, `test/DeployQUSD.t.sol` |
+| Key management | Separation of duties | owner ≠ minter ≠ compliance officer; two-step ownership that cannot be renounced; only the owner upgrades; the deploy script refuses shared roles on mainnet | `test_onlyOwnerRotatesRoles`, `test_ownershipIsTwoStepAndCannotBeRenounced`, `test_onlyTheOwnerUpgrades_notTheMinterNorTheComplianceOfficer`, `test/DeployQUSD.t.sol` |
 | Auditability | Rebuild every state change from chain data | an event on mint, burn, block, unblock, seize, burn-by-order, pause, unpause and every role change | events asserted in the tests above |
 
 ## Controls beyond `qusd-v2` on Stacks
@@ -41,6 +41,18 @@ Check the Federal Register before relying on any of these dates. If the final Fi
 | A blocked minter cannot burn | frozen tokens are only destroyed under an order |
 | `mintAllowance`, raised only by the owner | not a statutory requirement. On BSC a stolen minter key could mint unbacked QUSD and sell it into the liquidity pool at once; the allowance caps that loss |
 | No name, symbol or URI setters | `permit` signatures are bound to the name; an ERC-20 has no token URI |
+| Upgradeable logic | the rules for issuers are not final; see below |
+
+## Upgradeability
+
+Decided on 27 Dec 2026: the token is upgradeable. `QUSD.sol` is the logic behind an ERC-1967 proxy (UUPS), and the proxy's address is the token, so holders, pools and the escrow keep the same address when the logic changes.
+
+| Property | Mechanism | Test (`test/QUSD.t.sol`) |
+|---|---|---|
+| Only the owner upgrades | `_authorizeUpgrade` is `onlyOwner`; the minter and the compliance officer cannot | `test_onlyTheOwnerUpgrades_notTheMinterNorTheComplianceOfficer` |
+| Nobody can take over the logic contract or re-run the setup | `_disableInitializers()` in the constructor; `initialize` runs once, in the transaction that creates the proxy | `test_logicContractCannotBeInitialized_andTheProxyOnlyOnce` |
+| An upgrade keeps balances, allowances, roles, blocklist, pause and signed permits | parents use ERC-7201 namespaced storage; QUSD's own variables start at slot 0 and a new version may only append | `test_upgradeKeepsBalancesRolesBlocklistAndSignatures_evenWhilePaused`, `test_storageLayoutIsPinned` |
+| The token cannot be upgraded into a dead end | logic without an upgrade function is refused | `test_upgradeToLogicThatCannotUpgradeAgainIsRefused` |
 
 ## Deliberately NOT in the contract
 
@@ -56,13 +68,13 @@ Check the Federal Register before relying on any of these dates. If the final Fi
 ## Known limits
 
 - **QUSD inside someone else's contract.** The token can only freeze or seize a contract as a whole. The P2P escrow solves this with `seizeTrade`. An AMM pool has no equivalent: blocking a liquidity provider's wallet stops withdrawals *to that wallet*, not a transfer of the position to another address, which then has to be blocked as well.
-- **Immutable.** There is no upgrade path. A new legal requirement means a new contract and a migration of every holder and pool.
+- **Upgrade key.** The owner can replace the whole logic at once: that includes removing every rule above, or minting. There is no timelock, so holders trust that key. It belongs in a multisig, and an upgrade should be rehearsed on a fork first (`test_storageLayoutIsPinned` only guards the layout, not the behaviour of new code).
 - **Compliance-officer key.** It can block any account and then burn its balance. The owner can rotate the key, and the minter can re-issue, but only after the fact.
 - **Liquidity incentives.** Trading fees earned by liquidity providers are not paid by the issuer. Any reward the issuer pays for holding or providing QUSD has to be checked against § 4(a)(11).
 
 ## Open decisions before mainnet
 
-1. **Upgradeable or immutable.** USDC-style proxy (the rules can still change: the FinCEN rule is not final) or immutable as written (no upgrade key to protect).
+1. **Who can upgrade, and how fast.** Upgradeable was decided on 27 Dec 2026. Still open: whether the owner is a multisig and whether upgrades wait behind a timelock.
 2. **Who holds each role on BSC**, and whether the owner is a multisig.
 3. **Mint allowance policy**: how much, and how often the cold owner tops it up.
 4. **Review** by the compliance officer and by counsel, then an external audit.

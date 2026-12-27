@@ -5,6 +5,7 @@ import {Test} from "forge-std/src/Test.sol";
 import {IERC20} from "@openzeppelin-contracts/token/ERC20/IERC20.sol";
 import {ERC2771Forwarder} from "@openzeppelin-contracts/metatx/ERC2771Forwarder.sol";
 import {QUSD} from "../src/QUSD.sol";
+import {QUSDProxy} from "./utils/QUSDProxy.sol";
 import {QusdP2PEscrow} from "../src/QusdP2PEscrow.sol";
 
 contract QusdP2PEscrowTest is Test {
@@ -32,7 +33,7 @@ contract QusdP2PEscrowTest is Test {
         (seller, sellerKey) = makeAddrAndKey("seller");
         (buyer, buyerKey) = makeAddrAndKey("buyer");
 
-        token = new QUSD(owner);
+        token = QUSDProxy.deploy(owner);
         forwarder = new ERC2771Forwarder("QvaPay Forwarder");
         escrow = new QusdP2PEscrow(IERC20(address(token)), address(forwarder), owner, arbiter, 10_000 * ONE);
 
