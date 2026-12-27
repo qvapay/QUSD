@@ -1,0 +1,26 @@
+---
+# OBSOLETO desde Stacks 4.1 (dic 2026): la red rechaza publicar con `clarity-version` fijada y asigna
+# Clarity 7. Publica con `node scripts/publish.mjs` (ver docs/deploy-v2.md, paso 4). No apliques este plan.
+#
+# Publica solo qusd-v2 en mainnet. Clarinet 3.23 NO salta contratos ya publicados: con
+# default.mainnet-plan.yaml intenta republicar QUSD (v1), el nodo responde
+# ContractAlreadyExists y el apply se detiene antes de qusd-v2 (ensayado en testnet, sep 2026).
+# Aplicar con: clarinet deployments apply -p deployments/qusd-v2.mainnet-plan.yaml -d --no-dashboard
+# cost = uSTX de fee; 133270 es lo que calcula Clarinet para el contrato actual (fee rate 10).
+id: 0
+name: Mainnet deployment (qusd-v2 only)
+network: mainnet
+stacks-node: "https://api.hiro.so"
+bitcoin-node: "http://blockstack:blockstacksystem@bitcoin.blockstack.com:8332"
+plan:
+  batches:
+    - id: 0
+      transactions:
+        - contract-publish:
+            contract-name: qusd-v2
+            expected-sender: SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2
+            cost: 133270
+            path: contracts/qusd-v2.clar
+            anchor-block-only: true
+            clarity-version: 3
+      epoch: "3.1"
