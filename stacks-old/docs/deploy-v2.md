@@ -84,6 +84,12 @@ node scripts/call.mjs get-block-info ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG -
 
 ## 4. Publicar v2 en mainnet
 
+> **Hecho el 27 dic 2026, 02:08 UTC.** `SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2`, bloque Stacks
+> 9833902, txid `0x06bda72f050805472477b1c47e5f6ba8c9327fc233acce179c4c2577cc10e3aa`, fee 0,1332 STX,
+> `Clarity7 · Epoch41`. Tras publicar: owner, minter, compliance officer y cuenta bloqueada en el deployer,
+> supply `u0`, sin pausa, y el código en cadena idéntico a `contracts/qusd-v2.clar`. Este paso no se repite;
+> lo que sigue queda como referencia de cómo se hizo.
+
 Pausa antes el bridge de TronDealer y el cron `qusd-sync`: firman con la misma llave y el mismo nonce,
 y un publish con más fee reemplazaría un mint o burn pendiente. El script se niega a publicar si la
 llave tiene transacciones en el mempool.
