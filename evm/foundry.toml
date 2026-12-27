@@ -1,0 +1,21 @@
+# QUSD on BSC: token, P2P escrow and their tests (Foundry).
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["dependencies"]
+solc = "0.8.28"
+evm_version = "cancun"   # BSC supports Cancun since the Tycho fork; OpenZeppelin 5.x needs it
+optimizer = true
+optimizer_runs = 200
+
+[soldeer]
+remappings_version = false   # import as @openzeppelin-contracts/... and forge-std/...
+
+[dependencies]
+forge-std = "1.9.7"
+"@openzeppelin-contracts" = "5.4.0"
+
+[lint]
+# uint64(block.timestamp) cannot truncate, and Ownable already rejects a zero owner
+exclude_lints = ["unsafe-typecast", "missing-zero-check"]
