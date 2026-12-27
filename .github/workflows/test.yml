@@ -21,3 +21,16 @@ jobs:
           cache-dependency-path: stacks-old/package-lock.json
       - run: npm ci
       - run: npm test
+
+  foundry:
+    name: evm · forge test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: evm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge soldeer install
+      - run: forge fmt --check
+      - run: forge test
