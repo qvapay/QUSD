@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/cover.jpg" alt="QUSD — QvaPay USD on Stacks" width="100%" />
+<img src="../assets/cover.jpg" alt="QUSD — QvaPay USD on Stacks" width="100%" />
 
 # QUSD · QvaPay USD
 
@@ -49,7 +49,7 @@
 | Issuer | QvaPay, Inc. — FinCEN-registered MSB, BSA ID 31000329382692 |
 | Peg · redemption | 1 QUSD = 1 USD, at par, through any enabled withdrawal rail |
 | v1 (live) | [`SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD`](https://explorer.hiro.so/token/SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.QUSD) — minimal SIP-010, frozen |
-| v2 | `SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2` — GENIUS controls, **pending deployment** ([runbook](docs/deploy-v2.md)) |
+| v2 | `SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2.qusd-v2` — GENIUS controls, **published** at block 9833902; roles, v1 retirement and the initial mint are still pending ([runbook](docs/deploy-v2.md)) |
 | Deployer | mainnet `SP14CTSJZNKZ7YTR6C84368J2QXRW8RC20GSQ8KS2` · testnet `ST14CTSJZNKZ7YTR6C84368J2QXRW8RC20K8V67HB` |
 | Outstanding QUSD | published monthly at [qvapay.com/transparency/qusd](https://www.qvapay.com/transparency/qusd), read from `get-total-supply` |
 
@@ -248,7 +248,7 @@ docs/
   genius-compliance.md   GENIUS Act obligations ↔ contract mechanisms
   deploy-v2.md           mainnet deployment, step by step
   migration-v1-to-v2.md  retire v1 to zero, initial mint, ledger go-live
-assets/                  brand kit — cover, logo in 4 sizes, Pixelmator source (see Brand assets)
+../assets/               brand kit — cover, logo in 4 sizes, Pixelmator source (see Brand assets)
 qusd.json                token metadata served at https://qvapay.com/qusd.json
 ```
 
@@ -256,14 +256,14 @@ qusd.json                token metadata served at https://qvapay.com/qusd.json
 
 | File | Size | Use |
 |---|---|---|
-| [`assets/cover.jpg`](assets/cover.jpg) | 1600 × 900 | README banner, social preview |
-| [`assets/cover-4096.png`](assets/cover-4096.png) | 4096 × 2304 | print, press, full-resolution source |
-| [`assets/QUSD.png`](assets/QUSD.png) | 1000 × 1000, square | canonical token image (`qusd.json` → `https://qvapay.com/qusd.png`) |
-| [`assets/logo-512-rounded.png`](assets/logo-512-rounded.png) | 512 × 512, rounded square | app icon, token lists |
-| [`assets/logo-512-circle.png`](assets/logo-512-circle.png) | 512 × 512, circle | explorers and wallets (coin format) |
-| [`assets/logo-100-circle.png`](assets/logo-100-circle.png) | 100 × 100, circle | emoji, chat avatars |
-| [`assets/QUSD.pxd`](assets/QUSD.pxd) | — | Pixelmator Pro source |
-| [`assets/QUSD.svg`](assets/QUSD.svg) | 1000 × 1000 | raster wrapped in SVG, **not a real vector** — a traced SVG is still pending |
+| [`assets/cover.jpg`](../assets/cover.jpg) | 1600 × 900 | README banner, social preview |
+| [`assets/cover-4096.png`](../assets/cover-4096.png) | 4096 × 2304 | print, press, full-resolution source |
+| [`assets/QUSD.png`](../assets/QUSD.png) | 1000 × 1000, square | canonical token image (`qusd.json` → `https://qvapay.com/qusd.png`) |
+| [`assets/logo-512-rounded.png`](../assets/logo-512-rounded.png) | 512 × 512, rounded square | app icon, token lists |
+| [`assets/logo-512-circle.png`](../assets/logo-512-circle.png) | 512 × 512, circle | explorers and wallets (coin format) |
+| [`assets/logo-100-circle.png`](../assets/logo-100-circle.png) | 100 × 100, circle | emoji, chat avatars |
+| [`assets/QUSD.pxd`](../assets/QUSD.pxd) | — | Pixelmator Pro source |
+| [`assets/QUSD.svg`](../assets/QUSD.svg) | 1000 × 1000 | raster wrapped in SVG, **not a real vector** — a traced SVG is still pending |
 
 Colour: `#6759EF` background, white symbol. QUSD is a QvaPay, Inc. trademark; use the assets to reference the token, never to imply endorsement.
 

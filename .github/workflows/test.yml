@@ -9,11 +9,15 @@ jobs:
   clarinet:
     name: clarinet simnet · vitest
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stacks-old
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: stacks-old/package-lock.json
       - run: npm ci
       - run: npm test

@@ -1,6 +1,8 @@
-# CLAUDE.md
+# CLAUDE.md · stacks-old
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code (claude.ai/code) when working with the Stacks side of QUSD.
+
+This folder was the whole repository until 27 Dec 2026, when new work moved to BSC (`../evm`, see `../CLAUDE.md`). The folder is called old, the contracts are not: v1 and `qusd-v2` are live on Stacks mainnet and the v2 deploy runbook is unfinished. Run every command below from `stacks-old/`; paths in this file are relative to it. The brand kit stayed at `../assets`.
 
 ## What this is
 
@@ -23,7 +25,7 @@ clarinet console                           # REPL on simnet; deployer holds ever
 
 The test stack is `@stacks/clarinet-sdk` 4, `vitest` 5 and `vitest-environment-clarinet` 4. `@stacks/transactions` must stay at 7.8 or later: older releases pin a Clarity version when publishing.
 
-`npm test` regenerates `deployments/default.simnet-plan.yaml` from `Clarinet.toml`. Commit that file when you add a contract. CI (`.github/workflows/test.yml`) runs `npm ci && npm test` on Node 22.
+`npm test` regenerates `deployments/default.simnet-plan.yaml` from `Clarinet.toml`. Commit that file when you add a contract. CI (`../.github/workflows/test.yml`, job `clarinet`) runs `npm ci && npm test` in this folder on Node 22.
 
 Simnet is re-initialised before **every** test, so each test starts from supply 0 with all roles on the deployer. Tests use `simnet.callPublicFn` / `callReadOnlyFn` with `Cl.*` values and the clarinet-sdk matchers (`toBeOk`, `toBeErr`). Events are checked by string-matching `print_event` payloads. `tests/qusd-v2.test.ts` defines short helpers for this (`ro`, `call`, `mint`, `block`, `balance`, `printed`). Use them for new v2 tests instead of the verbose style in `tests/QUSD.test.ts`.
 
@@ -32,7 +34,7 @@ The test counts are hard-coded: 28 total and 18 for v2 in `README.md` (badge, Se
 ## Contracts
 
 - `contracts/QUSD.clar` (v1) is **live on mainnet and immutable**. Its owner can mint and burn from any holder, and it has no key rotation. Editing this file changes nothing on-chain. Keep it identical to what is deployed so the mainnet plan's batch 0 still matches.
-- `contracts/qusd-v2.clar` is the GENIUS Act version and is **not yet deployed** on mainnet (last checked 20 Dec 2026). Once published it is also immutable, so any contract change must land before deployment. To check, run `node scripts/call.mjs get-owner --read`: it fails with `NoSuchContract` until v2 is published. It must compile as Clarity 7: `as-contract` no longer exists there, so the contract uses `current-contract` for its own principal. A rehearsal copy from a disposable key lives on testnet at `STKRC2NREYHKM416HEREGRHQ4W64VP2C64SR3803.qusd-v2`.
+- `contracts/qusd-v2.clar` is the GENIUS Act version. It is **published on mainnet** (block 9833902, Clarity 7, source identical to this file; checked 26 Dec 2026) and therefore immutable: editing this file changes nothing on-chain. On that date supply was 0 and all four roles were still on the deployer, so the post-deploy steps of `docs/deploy-v2.md` (roles, v1 burn, initial mint, owner rotation) were still pending. Check the current state with `node scripts/call.mjs get-owner --read` and `get-total-supply --read`. It must compile as Clarity 7: `as-contract` no longer exists there, so the contract uses `current-contract` for its own principal. A rehearsal copy from a disposable key lives on testnet at `STKRC2NREYHKM416HEREGRHQ4W64VP2C64SR3803.qusd-v2`.
 - `contracts/qusd-notifier.clar` is a SIP-016 metadata-refresh helper. It is not in the mainnet or testnet plans.
 
 ### qusd-v2 design constraints
