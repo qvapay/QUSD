@@ -21,6 +21,7 @@ contract QUSDTest is Test {
         token = new QUSD(owner);
         vm.startPrank(owner);
         token.setMinter(minter);
+        token.setMintAllowance(1_000_000 * ONE);
         token.setComplianceOfficer(cco);
         token.setBlockedPropertyAccount(vault);
         vm.stopPrank();
@@ -52,6 +53,7 @@ contract QUSDTest is Test {
         assertEq(fresh.complianceOfficer(), owner);
         assertEq(fresh.blockedPropertyAccount(), owner);
         assertFalse(fresh.paused());
+        assertEq(fresh.mintAllowance(), 0); // nothing can be minted until the owner allows it
     }
 
     // --- issuance -------------------------------------------------------------------------
@@ -115,6 +117,8 @@ contract QUSDTest is Test {
     function test_transferRefusedWhenSenderRecipientOrOperatorIsBlocked() public {
         _mint(alice, 10 * ONE);
         _mint(bob, 10 * ONE);
+        vm.prank(alice);
+        token.approve(bob, ONE); // granted while bob was still clean
 
         _block(bob);
         vm.expectRevert(abi.encodeWithSelector(QUSD.AccountBlocked.selector, bob));
@@ -124,9 +128,7 @@ contract QUSDTest is Test {
         vm.prank(bob);
         token.transfer(alice, ONE); // blocked sender
 
-        // a blocked operator cannot move a clean holder's funds through an allowance
-        vm.prank(alice);
-        token.approve(bob, ONE);
+        // a blocked operator cannot move a clean holder's funds through an older allowance
         vm.expectRevert(abi.encodeWithSelector(QUSD.AccountBlocked.selector, bob));
         vm.prank(bob);
         token.transferFrom(alice, carol, ONE);
@@ -290,5 +292,82 @@ contract QUSDTest is Test {
         vm.prank(carol); // any relayer
         token.permit(holder, bob, 5 * ONE, deadline, v, r, s);
         assertEq(token.allowance(holder, bob), 5 * ONE);
+    }
+
+    // --- controls beyond qusd-v2 ----------------------------------------------------------
+
+    function test_mintIsCappedByTheAllowanceOnlyTheOwnerSets() public {
+        vm.prank(owner);
+        token.setMintAllowance(10 * ONE);
+
+        _mint(alice, 7 * ONE);
+        assertEq(token.mintAllowance(), 3 * ONE);
+        vm.expectRevert(abi.encodeWithSelector(QUSD.MintAllowanceExceeded.selector, 4 * ONE, 3 * ONE));
+        vm.prank(minter);
+        token.mint(alice, 4 * ONE); // a stolen minter key stops here
+        _mint(alice, 3 * ONE);
+        assertEq(token.totalSupply(), 10 * ONE);
+        assertEq(token.mintAllowance(), 0);
+    }
+
+    function test_burningDoesNotGiveTheAllowanceBack_andTheMinterCannotRaiseIt() public {
+        vm.prank(owner);
+        token.setMintAllowance(5 * ONE);
+        _mint(minter, 5 * ONE);
+        vm.prank(minter);
+        token.burn(5 * ONE);
+        assertEq(token.mintAllowance(), 0);
+
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, minter));
+        vm.prank(minter);
+        token.setMintAllowance(1_000 * ONE);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, cco));
+        vm.prank(cco);
+        token.setMintAllowance(1_000 * ONE);
+
+        vm.expectEmit();
+        emit QUSD.MintAllowanceSet(2 * ONE, owner);
+        vm.prank(owner);
+        token.setMintAllowance(2 * ONE);
+    }
+
+    function test_blockedMinterCannotBurn_frozenTokensOnlyLeaveUnderAnOrder() public {
+        _mint(minter, 5 * ONE);
+        _block(minter);
+        vm.expectRevert(abi.encodeWithSelector(QUSD.AccountBlocked.selector, minter));
+        vm.prank(minter);
+        token.burn(ONE);
+
+        vm.prank(cco);
+        token.burnByOrder(minter, ONE, "ORDER-3");
+        assertEq(token.balanceOf(minter), 4 * ONE);
+    }
+
+    function test_blockedAccountCannotApproveNorBeApproved_bySignatureEither() public {
+        _block(bob);
+        vm.expectRevert(abi.encodeWithSelector(QUSD.AccountBlocked.selector, bob));
+        vm.prank(bob);
+        token.approve(alice, ONE); // frozen holder
+        vm.expectRevert(abi.encodeWithSelector(QUSD.AccountBlocked.selector, bob));
+        vm.prank(alice);
+        token.approve(bob, ONE); // frozen spender
+
+        (address holder, uint256 pk) = makeAddrAndKey("holder");
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes32 structHash = keccak256(
+            abi.encode(
+                keccak256("Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)"),
+                holder,
+                alice,
+                ONE,
+                token.nonces(holder),
+                deadline
+            )
+        );
+        (uint8 v, bytes32 r, bytes32 s) =
+            vm.sign(pk, keccak256(abi.encodePacked("\x19\x01", token.DOMAIN_SEPARATOR(), structHash)));
+        _block(holder);
+        vm.expectRevert(abi.encodeWithSelector(QUSD.AccountBlocked.selector, holder));
+        token.permit(holder, alice, ONE, deadline, v, r, s); // a signature made before the block is dead too
     }
 }
