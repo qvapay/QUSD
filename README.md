@@ -11,7 +11,7 @@
 [![Solidity 0.8.28](https://img.shields.io/badge/Solidity-0.8.28-363636?logo=solidity&logoColor=white)](evm/foundry.toml)
 [![ERC-20](https://img.shields.io/badge/ERC--20-EIP--2612%20permit-627eea)](https://eips.ethereum.org/EIPS/eip-2612)
 [![GENIUS Act](https://img.shields.io/badge/GENIUS%20Act-%C2%A7%204(a)(6)%20controls-2ea043)](evm/docs/genius-compliance.md)
-[![49 tests](https://img.shields.io/badge/forge-49%20tests%20passing-2ea043)](evm/test)
+[![54 tests](https://img.shields.io/badge/forge-54%20tests%20passing-2ea043)](evm/test)
 [![Stacks](https://img.shields.io/badge/Stacks-qusd--v2%20live-5546ff?logo=stacks&logoColor=white)](stacks-old/README.md)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue.svg)](#license)
 
@@ -121,7 +121,7 @@ Full plan with exit criteria, in Spanish: [`evm/ROADMAP.md`](evm/ROADMAP.md). St
 | 1 | GENIUS-compatible QUSD token on mainnet | deployed, source verified, first 100 QUSD issued · pending: 4 decisions, definitive role keys, legal review and audit |
 | 2 | Ramp between the QvaPay balance and a BSC wallet | not started (platform side) |
 | 3 | Sponsored gas | contract side done · relayer pending |
-| 4 | Swap and liquidity on PancakeSwap v3 | proven on a mainnet fork · pool script and liquidity policy pending |
+| 4 | Swap and liquidity on PancakeSwap v3 | pool script written and rehearsed on a mainnet fork · pool not created yet · liquidity policy pending |
 | 5 | P2P with escrow | contract and tests done · 2 decisions, front-end and dispute operations pending |
 | 6 | Base | same code, after phase 5 |
 
@@ -261,6 +261,19 @@ There is no swap contract of ours: QUSD trades against USDT on PancakeSwap v3, i
 
 The same test blocks a user and shows the swap reverting, then pauses the token and shows the pool stopping. USDT on BSC has 18 decimals and QUSD has 8, so par is a price of 10¹⁰ in raw units.
 
+[`evm/script/SeedPancakePool.s.sol`](evm/script/SeedPancakePool.s.sol) creates that pool and seeds it. The pool is created at exactly 1:1 and the liquidity is added in the same transaction, so nobody can move the price of the empty pool in between. The wallet that signs pays both tokens, and the position, which is what can withdraw the liquidity, goes to a separate address. If someone has already created the pool at another price, the script refuses and the transaction itself reverts.
+
+[`evm/test/fork/SeedPancakePool.fork.t.sol`](evm/test/fork/SeedPancakePool.fork.t.sol) runs the script on the fork with 1,000 QUSD and 1,000 USDT in the same ±0.1% range:
+
+| Case | Result |
+|---|---|
+| Liquidity that goes in | 995.60 QUSD and 1,000 USDT; par is not the exact middle of the range, so 4.40 QUSD stay with the payer |
+| 500 QUSD → USDT, or 500 USDT → QUSD, from par | 499.82 received: about 0.035% in total |
+| A buyer takes every QUSD in the pool | pays 996.20 USDT for 995.60 QUSD; the position ends up all in USDT |
+| Withdrawal | only the position's owner, not the wallet that paid |
+
+With this little liquidity, about 1,000 USDT empties the QUSD side. The price the pool reports then leaves the range until someone sells QUSD back, and that sale still trades inside the range. The pool does not exist on mainnet yet.
+
 ## Security model
 
 | Threat | Answer |
@@ -289,10 +302,10 @@ Requires [Foundry](https://getfoundry.sh).
 ```bash
 git clone https://github.com/qvapay/QUSD.git && cd QUSD/evm
 forge soldeer install   # dependencies
-forge test              # 49 tests: 26 token · 20 escrow · 3 deploy script
+forge test              # 54 tests: 26 token · 20 escrow · 3 deploy script · 5 pool script
 forge fmt --check       # what CI runs
 
-# PancakeSwap v3 on a fork of BSC mainnet: 3 more tests, skipped without an RPC
+# PancakeSwap v3 on a fork of BSC mainnet: 16 more tests, skipped without an RPC
 BSC_RPC_URL=https://bsc-dataseed.bnbchain.org forge test --match-path "test/fork/*" -vv
 ```
 
@@ -386,7 +399,9 @@ evm/                       QUSD for BNB Smart Chain — active
   src/QusdP2PEscrow.sol    fiat P2P escrow with sponsored gas
   script/DeployQUSD.s.sol  deploy logic and proxy, assign roles, propose the cold owner
   script/rehearse-testnet.sh  the whole life cycle on BSC testnet, with throwaway keys
-  test/                    49 forge tests, plus 3 on a BSC mainnet fork
+  script/SeedPancakePool.s.sol  create the QUSD/USDT pool on PancakeSwap v3 at par and seed it
+  script/PancakeV3.sol     the PancakeSwap v3 interfaces and addresses the script and the tests share
+  test/                    54 forge tests, plus 16 on a BSC mainnet fork
   docs/genius-compliance.md  GENIUS Act obligations ↔ contract mechanisms ↔ tests
   docs/deployments.md      what is deployed where: BSC mainnet and the testnet rehearsal
   ROADMAP.md               phases, exit criteria and open decisions (Spanish)

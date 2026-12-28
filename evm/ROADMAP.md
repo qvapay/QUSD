@@ -7,7 +7,7 @@ Orden de trabajo para llevar el ecosistema de QvaPay a BSC: token, rampa, patroc
 | 1 | Token QUSD compatible con GENIUS, en mainnet | desplegado, código verificado y primeros 100 QUSD emitidos; faltan 4 decisiones, llaves definitivas, revisión legal y auditoría |
 | 2 | Rampa entre el saldo QvaPay y la wallet en BSC | sin empezar (qpweb / TronDealer) |
 | 3 | Gas patrocinado | contrato listo en el escrow; falta el relayer |
-| 4 | Swap y LP en PancakeSwap v3 | probado en fork; falta script y política de liquidez |
+| 4 | Swap y LP en PancakeSwap v3 | script del pool escrito y ensayado en fork; falta crear el pool en mainnet y la política de liquidez |
 | 5 | P2P con escrow | contrato y tests listos; faltan 2 decisiones, front-end, operación de disputas |
 | 6 | Base | mismo código; después de la fase 5 |
 
@@ -72,7 +72,8 @@ Criterio de salida: un trade completo en testnet sin BNB en las wallets de los u
 No lleva contrato propio: pool QUSD/USDT en PancakeSwap v3 al 0.01%.
 
 - [x] Test en fork de mainnet: crear el pool a la par, sembrarlo y cambiar en ambos sentidos.
-- [ ] Script para crear y sembrar el pool.
+- [x] Script para crear y sembrar el pool: `script/SeedPancakePool.s.sol`. Crea el pool a 1:1 exacto y pone la liquidez en la misma transacción; paga la wallet que firma y la posición queda en otra dirección. Ensayado en fork con 1,000 QUSD y 1,000 USDT en ±0.1%: entran 995.60 QUSD y 1,000 USDT, y un swap de 500 cuesta 0.035%.
+- [ ] Crear el pool en mainnet.
 - [ ] Política de liquidez: capital propio (no reservas), rango, quién custodia la posición.
 - [ ] Monitoreo de la paridad y del saldo del pool.
 - [ ] Swap patrocinado USDT → QUSD: USDT en BSC no tiene `permit`. Elegir entre dar BNB la primera vez o cuentas delegadas (EIP-7702).
