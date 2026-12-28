@@ -2,7 +2,7 @@
 
 ## BSC mainnet (chain id 56)
 
-Deployed on 27 Dec 2026 with `script/DeployQUSD.s.sol`, from commit `a262246`. **Nothing has been issued:** supply 0, mint allowance 0. Not audited.
+Deployed on 27 Dec 2026 with `script/DeployQUSD.s.sol`, from commit `a262246`. Issuance started on 28 Dec 2026 (UTC) with 100 QUSD: see [First issuance](#first-issuance). Not audited.
 
 | | Address |
 |---|---|
@@ -14,7 +14,7 @@ Deployed on 27 Dec 2026 with `script/DeployQUSD.s.sol`, from commit `a262246`. *
 | Blocked-property account (provisional) | `0x18efD3002622A94A805e7D9D2c74EE736a72928B` |
 | Deployer (no role since the owner accepted) | `0xe75f988A738B9aB8f9eA8B050A1AdC537de08677` |
 
-The three provisional addresses stand in until the compliance officer and the issuing service have their own keys. The owner rotates them with `setMinter`, `setComplianceOfficer` and `setBlockedPropertyAccount` before any issuance.
+The three provisional addresses stand in until the compliance officer and the issuing service have their own keys. The owner rotates them with `setMinter`, `setComplianceOfficer` and `setBlockedPropertyAccount`. The first issuance was made while they were still in place.
 
 | Step | Block | Transaction |
 |---|---|---|
@@ -40,6 +40,17 @@ Checked on chain after the owner accepted:
 Source verification: exact match on Sourcify for the [token](https://repo.sourcify.dev/56/0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637) and the [logic](https://repo.sourcify.dev/56/0x5073cFE7C7D03630D85490551AaF71e093214F24); verified on BscScan, which shows the token as a proxy of the logic. Compiler 0.8.28, optimizer on with 200 runs, EVM version cancun.
 
 Before the deploy, the 30 OpenZeppelin files compiled into the token and the proxy were compared byte for byte with the official 5.4.0 releases on GitHub, and the deploy plus the owner's acceptance were rehearsed on a local fork of mainnet with these same addresses.
+
+### First issuance
+
+100 QUSD on 28 Dec 2026 (UTC), with the provisional role addresses still in place and before any audit.
+
+| Step | Block | Transaction |
+|---|---|---|
+| `setMintAllowance(10000000000)` by the owner | 141906309 | `0xa31d078129fbdc94bae737bed6700c6170cdcaddecb3dcb43f3ffe504885491f` |
+| `mintMemo` of 100 QUSD by the minter | 141907064 (02:48 UTC) | `0xb488ae00a0d9fcae8492a20ad8ddc5076fa485c7eeff1acaa97cf413c5daa2af` |
+
+Recipient `0x7c585dF40d02a263466800014774266492a2Bc43`, memo `emision-001-2026-12-27`. Checked on chain afterwards: supply 100 QUSD, all of it on the recipient, mint allowance 0, not paused. Later issuances are not listed here: the token's `Mint` events and `totalSupply()` are the record.
 
 ## BSC testnet (chain id 97): rehearsal, no value
 

@@ -360,7 +360,8 @@ qusd.json                token metadata served at https://qvapay.com/qusd.json
 | [`assets/logo-512-circle.png`](../assets/logo-512-circle.png) | 512 × 512, circle | explorers and wallets (coin format) |
 | [`assets/logo-100-circle.png`](../assets/logo-100-circle.png) | 100 × 100, circle | emoji, chat avatars |
 | [`assets/QUSD.pxd`](../assets/QUSD.pxd) | — | Pixelmator Pro source |
-| [`assets/QUSD.svg`](../assets/QUSD.svg) | 1000 × 1000 | raster wrapped in SVG, **not a real vector** — a traced SVG is still pending |
+| [`assets/QUSD.svg`](../assets/QUSD.svg) | 1000 × 1000 | raster wrapped in SVG, **not a real vector** |
+| [`assets/QUSD-icon.svg`](../assets/QUSD-icon.svg) | 32 × 32, circle | real vector, traced from `QUSD.png`: block explorers and token lists that ask for SVG |
 
 Colour: `#6759EF` background, white symbol. QUSD is a QvaPay, Inc. trademark; use the assets to reference the token, never to imply endorsement.
 

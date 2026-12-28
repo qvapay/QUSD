@@ -1,10 +1,10 @@
 # Roadmap · QUSD en BSC
 
-Orden de trabajo para llevar el ecosistema de QvaPay a BSC: token, rampa, patrocinios, swap y LP, P2P. Cada fase tiene un criterio de salida; no se empieza la siguiente en mainnet sin cumplirlo. Estado al 27 dic 2026.
+Orden de trabajo para llevar el ecosistema de QvaPay a BSC: token, rampa, patrocinios, swap y LP, P2P. Cada fase tiene un criterio de salida; no se empieza la siguiente en mainnet sin cumplirlo. Estado al 28 dic 2026.
 
 | Fase | Qué entrega | Estado |
 |---|---|---|
-| 1 | Token QUSD compatible con GENIUS, en mainnet | desplegado con supply 0 y código verificado; antes de emitir faltan 4 decisiones, llaves definitivas, revisión legal y auditoría |
+| 1 | Token QUSD compatible con GENIUS, en mainnet | desplegado, código verificado y primeros 100 QUSD emitidos; faltan 4 decisiones, llaves definitivas, revisión legal y auditoría |
 | 2 | Rampa entre el saldo QvaPay y la wallet en BSC | sin empezar (qpweb / TronDealer) |
 | 3 | Gas patrocinado | contrato listo en el escrow; falta el relayer |
 | 4 | Swap y LP en PancakeSwap v3 | probado en fork; falta script y política de liquidez |
@@ -26,12 +26,13 @@ Hecho:
 - [x] Ensayo completo en testnet de BSC (27 dic 2026): despliegue, roles, aceptar ownership, emitir con tope, bloquear, incautar, quemar por orden, pausar y actualizar la lógica. Direcciones y pasos en [docs/deployments.md](docs/deployments.md); se repite con `script/rehearse-testnet.sh`.
 - [x] Despliegue en mainnet (27 dic 2026): token `0x3CeFc72C4d7c07C4158D9BE1c0AE056eF71fF637`, supply 0 y tope de emisión 0. El owner aceptó desde una hardware wallet y el deployer quedó sin ningún rol.
 - [x] Código verificado en BscScan y Sourcify (mainnet). El token de prueba de testnet queda sin verificar.
+- [x] Primera emisión (28 dic 2026, 02:48 UTC): el owner fijó el tope en 100 QUSD y el minter emitió 100 QUSD con el memo `emision-001-2026-12-27`. Se hizo con las llaves provisionales y sin auditoría.
 
-Decisiones tuyas (bloquean la emisión):
+Decisiones tuyas (siguen abiertas tras la primera emisión; hay que cerrarlas antes de emitir a escala):
 
 - [x] **Actualizable o inmutable**: actualizable (27 dic 2026), porque la regla de FinCEN sobre bloquear/congelar/rechazar sigue en propuesta.
 - [ ] **Quién actualiza**: ¿owner multisig?, ¿timelock antes de cada actualización?
-- [ ] **Llaves en BSC**: el owner está en una hardware wallet de una sola llave (¿multisig?). El minter, el oficial de cumplimiento y la cuenta de propiedad bloqueada son direcciones provisionales: hay que cambiarlas por las definitivas antes de emitir.
+- [ ] **Llaves en BSC**: el owner está en una hardware wallet de una sola llave (¿multisig?). El minter, el oficial de cumplimiento y la cuenta de propiedad bloqueada son direcciones provisionales: hay que cambiarlas por las definitivas; la primera emisión se hizo con ellas.
 - [ ] **Política del tope de emisión**: monto y cada cuánto se recarga.
 - [ ] **Red de emisión principal**: BSC o Stacks. Define cómo suma el reporte de reservas.
 
@@ -40,10 +41,9 @@ Pendiente:
 - [ ] Revisión del oficial de cumplimiento y de abogado sobre el mapa de cumplimiento.
 - [ ] Auditoría externa del token.
 - [ ] Cambiar a las llaves definitivas del minter, del oficial de cumplimiento y de la cuenta de propiedad bloqueada.
-- [ ] Fijar el primer tope de emisión desde el owner.
 - [ ] Reporte de reservas en qpweb: sumar el supply de BSC al de Stacks.
 
-Criterio de salida: token en mainnet con supply 0, roles en sus llaves definitivas, auditoría sin hallazgos abiertos de severidad alta, y visto bueno escrito del oficial de cumplimiento.
+Criterio de salida: token en mainnet, roles en sus llaves definitivas, auditoría sin hallazgos abiertos de severidad alta, y visto bueno escrito del oficial de cumplimiento.
 
 ## Fase 2 · Rampa saldo QvaPay ↔ BSC
 

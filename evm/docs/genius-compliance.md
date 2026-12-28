@@ -72,7 +72,9 @@ Decided on 27 Dec 2026: the token is upgradeable. `QUSD.sol` is the logic behind
 - **Compliance-officer key.** It can block any account and then burn its balance. The owner can rotate the key, and the minter can re-issue, but only after the fact.
 - **Liquidity incentives.** Trading fees earned by liquidity providers are not paid by the issuer. Any reward the issuer pays for holding or providing QUSD has to be checked against § 4(a)(11).
 
-## Open decisions before issuance
+## Open decisions
+
+Issuance on BSC started on 28 Dec 2026 with 100 QUSD while these were still open.
 
 1. **Who can upgrade, and how fast.** Upgradeable was decided on 27 Dec 2026. Still open: whether the owner is a multisig and whether upgrades wait behind a timelock.
 2. **Who holds each role on BSC**, and whether the owner is a multisig.
