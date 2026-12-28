@@ -5,59 +5,20 @@ import {Test} from "forge-std/src/Test.sol";
 import {IERC20} from "@openzeppelin-contracts/token/ERC20/IERC20.sol";
 import {QUSD} from "../../src/QUSD.sol";
 import {QUSDProxy} from "../utils/QUSDProxy.sol";
-
-interface IPancakeV3PositionManager {
-    struct MintParams {
-        address token0;
-        address token1;
-        uint24 fee;
-        int24 tickLower;
-        int24 tickUpper;
-        uint256 amount0Desired;
-        uint256 amount1Desired;
-        uint256 amount0Min;
-        uint256 amount1Min;
-        address recipient;
-        uint256 deadline;
-    }
-
-    function createAndInitializePoolIfNecessary(address token0, address token1, uint24 fee, uint160 sqrtPriceX96)
-        external
-        payable
-        returns (address pool);
-    function mint(MintParams calldata params)
-        external
-        payable
-        returns (uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1);
-}
-
-interface IPancakeV3Router {
-    struct ExactInputSingleParams {
-        address tokenIn;
-        address tokenOut;
-        uint24 fee;
-        address recipient;
-        uint256 deadline;
-        uint256 amountIn;
-        uint256 amountOutMinimum;
-        uint160 sqrtPriceLimitX96;
-    }
-
-    function exactInputSingle(ExactInputSingleParams calldata params) external payable returns (uint256 amountOut);
-}
+import {PancakeV3, IPancakeV3PositionManager, IPancakeV3Router} from "../../script/PancakeV3.sol";
 
 /// Swap and LP need no contract of ours: this runs QUSD against the real PancakeSwap v3
 /// on a fork of BSC mainnet. Skipped unless BSC_RPC_URL is set:
 ///   BSC_RPC_URL=https://bsc-dataseed.bnbchain.org forge test --match-path "test/fork/*" -vv
 contract PancakeV3ForkTest is Test {
-    IPancakeV3PositionManager constant NPM = IPancakeV3PositionManager(0x46A15B0b27311cedF172AB29E4f4766fbE7F4364);
-    IPancakeV3Router constant ROUTER = IPancakeV3Router(0x1b81D678ffb9C0263b24A97847620C99d213eB14);
-    IERC20 constant USDT = IERC20(0x55d398326f99059fF775485246999027B3197955); // 18 decimals on BSC
+    IPancakeV3PositionManager constant NPM = PancakeV3.NPM;
+    IPancakeV3Router constant ROUTER = PancakeV3.ROUTER;
+    IERC20 constant USDT = IERC20(PancakeV3.USDT); // 18 decimals on BSC
 
-    uint24 constant FEE = 100; // 0.01% tier, tick spacing 1
+    uint24 constant FEE = PancakeV3.FEE; // 0.01% tier, tick spacing 1
     uint256 constant QUSD_UNIT = 1e8;
     uint256 constant USDT_UNIT = 1e18;
-    int24 constant PAR_TICK = 230270; // log_1.0001(1e10): 1 QUSD (1e8 units) = 1 USDT (1e18 units)
+    int24 constant PAR_TICK = PancakeV3.PAR_TICK; // 1 QUSD (1e8 units) = 1 USDT (1e18 units)
     int24 constant HALF_RANGE = 10; // +-0.1% around par
 
     QUSD qusd;
