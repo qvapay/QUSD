@@ -15,6 +15,7 @@
 [![Stacks](https://img.shields.io/badge/Stacks-qusd--v2%20live-5546ff?logo=stacks&logoColor=white)](stacks-old/README.md)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue.svg)](#license)
 
+[**Litepaper**](docs/litepaper.md) ·
 [**Roadmap**](evm/ROADMAP.md) ·
 [**GENIUS Act mapping**](evm/docs/genius-compliance.md) ·
 [**Reserve disclosure**](https://www.qvapay.com/transparency/qusd) ·
@@ -410,6 +411,7 @@ stacks-old/                QUSD on Stacks — live on mainnet, no new developmen
   tests/                   28 vitest tests on simnet
   scripts/                 publish and contract-call CLIs
   docs/                    deploy runbook, v1 → v2 migration, GENIUS mapping
+docs/litepaper.md          the project in prose: problem, status, design and roadmap
 assets/                    brand kit
 .github/workflows/test.yml CI: forge (evm) and vitest (stacks-old)
 ```
@@ -434,6 +436,7 @@ Colour: `#6759EF` background, white symbol. QUSD is a QvaPay, Inc. trademark; us
 
 | | |
 |---|---|
+| [Litepaper](docs/litepaper.md) | the project in prose: the problem, what is live, how a trade settles and the plan |
 | [Roadmap](evm/ROADMAP.md) | the six phases, their exit criteria and the open decisions (Spanish) |
 | [GENIUS Act mapping](evm/docs/genius-compliance.md) | each obligation of Pub. L. 119-27, its mechanism in `QUSD.sol` and its test |
 | [Deployments](evm/docs/deployments.md) | BSC mainnet and the testnet rehearsal: addresses, transactions, checks |

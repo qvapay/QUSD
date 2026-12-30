@@ -47,6 +47,7 @@ script/rehearse-testnet.sh                 # BROADCASTS on BSC testnet (chain 97
 - It gives the mainnet address, says that issuance on BSC started on 28 Dec 2026 and that the live supply is `totalSupply()`, and warns that any other QUSD on BSC is not QvaPay's. It names only the first issuance (100 QUSD): do not hard-code a current supply, which goes stale with the next mint.
 - Its `Try it on a local chain` block was run end to end against anvil; re-run it if the deploy script or the role functions change. It reads the token address from `transactions[1]` of the broadcast file, because the script creates the logic first and the proxy second.
 - `stacks-old/README.md` is the Stacks README (mainnet status, roles, verification commands); its paths are relative to `stacks-old/`.
+- `docs/litepaper.md` is the project in prose, for readers who will not read the code. It is a dated snapshot: its second line carries the version and the date, and its status tables say "on 28 December 2026". When a roadmap phase, an open decision or the reserve disclosure changes, update it and bump that version and date. Its paths are relative to `docs/`.
 
 ## CI
 
